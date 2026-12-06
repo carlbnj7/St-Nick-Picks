@@ -14,17 +14,17 @@ A Secret Saint Nicholas (gift exchange) web app.
 | --- | --- |
 | `index.html` | The whole page (design and app) |
 | `api/santa.js` | The server: rooms, draw, PINs |
-| `package.json` | Needs `@upstash/redis` |
+| `package.json` | Needs `@upstash/redis` and `redis` |
 
 ## Deploy on Vercel (free)
 
 1. Put these files in a GitHub repo.
 2. On [vercel.com](https://vercel.com), click **Add New… → Project**, pick the repo, and press **Deploy**. No settings to change.
-3. Add the database: in the project, open the **Storage** tab, choose **Upstash** (Redis, free plan), create it and **connect it to this project**. Vercel adds the database keys for you.
+3. Add the database: in the project, open the **Storage** tab and create a free Redis database. Either **Upstash for Redis** or **Redis** works. When asked, connect it to this project (keep all environments ticked). Vercel adds the database keys for you.
 4. Go to **Deployments**, open the menu on the latest one and press **Redeploy** so the app picks up the database.
 5. Open your `*.vercel.app` link and make your first room.
 
-The app reads either `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` or `KV_REST_API_URL` / `KV_REST_API_TOKEN`, whichever the integration adds.
+The app finds the keys whatever prefix Vercel gives them: `UPSTASH_REDIS_REST_URL` + `_TOKEN`, `KV_REST_API_URL` + `_TOKEN`, or a `REDIS_URL`.
 
 ## Run it on your computer
 

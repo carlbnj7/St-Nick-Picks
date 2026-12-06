@@ -4,8 +4,11 @@
   "private": true,
   "type": "module",
   "description": "Secret Saint Nicholas gift exchange: rooms, name login and 4-digit PINs.",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
-    "@upstash/redis": "^1.34.0"
+    "@upstash/redis": "^1.34.0",
+    "redis": "^4.7.1"
   }
 }

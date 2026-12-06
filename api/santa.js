@@ -3,28 +3,55 @@
 // only ever receives the public room details and, after a correct PIN, that
 // one person's own pick.
 import { Redis } from '@upstash/redis';
+import { createClient } from 'redis';
 import crypto from 'node:crypto';
 
-const URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
-const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
-const redis = URL && TOKEN ? new Redis({ url: URL, token: TOKEN, automaticDeserialization: false }) : null;
+// Find the database keys, whatever prefix Vercel gave them
+// (UPSTASH_REDIS_REST_URL, KV_REST_API_URL, STORAGE_KV_REST_API_URL, ...).
+const env = process.env;
+const findEnv = (...ends) => {
+  for (const e of ends) for (const k of Object.keys(env)) if ((k === e || k.endsWith('_' + e)) && env[k]) return env[k];
+  return '';
+};
+const REST_URL = findEnv('UPSTASH_REDIS_REST_URL', 'KV_REST_API_URL');
+const REST_TOKEN = findEnv('UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_TOKEN');
+const TCP_URL = findEnv('REDIS_URL', 'KV_URL');
+
+// Option 1: Upstash over HTTPS. Option 2: any Redis by its redis:// URL.
+const rest = REST_URL && REST_TOKEN ? new Redis({ url: REST_URL, token: REST_TOKEN, automaticDeserialization: false }) : null;
+let tcpClient = null;
+async function tcp() {
+  if (!tcpClient) {
+    tcpClient = createClient({ url: TCP_URL });
+    tcpClient.on('error', e => console.error('Redis error', e?.message));
+    await tcpClient.connect();
+  }
+  return tcpClient;
+}
+const live = !!(rest || TCP_URL);
 
 // In-memory stand-in so the app also runs locally without a database.
 const mem = new Map();
 const hmap = k => { if (!mem.has(k)) mem.set(k, new Map()); return mem.get(k); };
 const db = {
-  get: async k => (redis ? redis.get(k) : mem.get(k) ?? null),
-  set: async (k, v) => (redis ? redis.set(k, v) : mem.set(k, v)),
-  del: async (...k) => (redis ? redis.del(...k) : k.forEach(x => mem.delete(x))),
-  hget: async (k, f) => (redis ? redis.hget(k, f) : hmap(k).get(f) ?? null),
-  hkeys: async k => (redis ? redis.hkeys(k) : [...hmap(k).keys()]),
-  hdel: async (k, f) => (redis ? redis.hdel(k, f) : hmap(k).delete(f)),
-  hsetnx: async (k, f, v) => {
-    if (redis) return redis.hsetnx(k, f, v);
+  async get(k) { if (rest) return rest.get(k); if (TCP_URL) return (await tcp()).get(k); return mem.get(k) ?? null; },
+  async set(k, v) { if (rest) return rest.set(k, v); if (TCP_URL) return (await tcp()).set(k, v); mem.set(k, v); },
+  async del(...k) { if (rest) return rest.del(...k); if (TCP_URL) return (await tcp()).del(k); k.forEach(x => mem.delete(x)); },
+  async hget(k, f) { if (rest) return rest.hget(k, f); if (TCP_URL) return (await tcp()).hGet(k, f) ?? null; return hmap(k).get(f) ?? null; },
+  async hkeys(k) { if (rest) return rest.hkeys(k); if (TCP_URL) return (await tcp()).hKeys(k); return [...hmap(k).keys()]; },
+  async hdel(k, f) { if (rest) return rest.hdel(k, f); if (TCP_URL) return (await tcp()).hDel(k, f); hmap(k).delete(f); },
+  async hsetnx(k, f, v) {
+    if (rest) return rest.hsetnx(k, f, v);
+    if (TCP_URL) return (await (await tcp()).hSetNX(k, f, v)) ? 1 : 0;
     const m = hmap(k); if (m.has(f)) return 0; m.set(f, v); return 1;
   },
-  incr: async k => {
-    if (redis) { const n = await redis.incr(k); if (n === 1) await redis.expire(k, LOCK_SECONDS); return n; }
+  async incr(k) {
+    if (rest || TCP_URL) {
+      const c = rest || (await tcp());
+      const n = await c.incr(k);
+      if (n === 1) await c.expire(k, LOCK_SECONDS);
+      return n;
+    }
     const n = Number(mem.get(k) || 0) + 1; mem.set(k, n); return n;
   }
 };
@@ -178,7 +205,7 @@ async function act(b) {
 export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store');
   if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
-  if (!redis && process.env.VERCEL) return res.status(500).json({ error: 'The database is not connected yet. Add Upstash Redis to this Vercel project, then redeploy.' });
+  if (!live && env.VERCEL) return res.status(500).json({ error: 'The database is not connected yet. In Vercel, open Storage, connect a Redis database to this project, then redeploy.' });
   let body = req.body;
   if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
   try {
