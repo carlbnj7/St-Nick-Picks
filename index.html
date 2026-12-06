@@ -19,9 +19,14 @@
 html,body{margin:0}
 [hidden]{display:none!important}
 body{background:var(--bg);background-image:radial-gradient(var(--snow) 2px,transparent 2.5px),radial-gradient(var(--snow) 1.5px,transparent 2px);background-size:46px 46px,29px 29px;background-position:0 0,13px 17px;color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
-.stage{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,36px);align-items:start}
-.stage.guest{grid-template-columns:minmax(0,480px);justify-content:center}
-.stage.guest .app{display:none}
+.bar{max-width:560px;margin:0 auto;padding:clamp(14px,3vw,28px) max(4vw,16px) 0;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font:700 20px/1 Poppins,sans-serif;letter-spacing:-.01em;margin:0}
+.brand span{width:40px;height:40px;border-radius:50%;background:var(--card);display:grid;place-items:center;box-shadow:0 6px 16px rgba(160,20,40,.12)}
+.tabs{display:flex;gap:4px;background:var(--card);border-radius:999px;padding:4px;box-shadow:0 6px 16px rgba(160,20,40,.1)}
+.tabs button{border:0;min-height:42px;padding:0 18px;color:var(--mute);font-size:14px}
+.tabs button.on{background:var(--red);color:#fff;box-shadow:0 6px 14px rgba(215,25,45,.28)}
+.stage{max-width:560px;margin:0 auto;padding:16px max(4vw,16px) clamp(24px,5vw,56px)}
+.stage.join .app,.stage.org .hero{display:none}
 .card{background:var(--card);border-radius:34px;box-shadow:0 18px 50px rgba(160,20,40,.12);overflow:hidden}
 .art{position:relative;aspect-ratio:4/3;background:var(--red)}
 .art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
@@ -118,12 +123,16 @@ textarea{width:100%;min-height:190px;font:14px/1.5 Poppins,system-ui,sans-serif;
 .pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
 @keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
 @media(prefers-reduced-motion:reduce){.pop{animation:none}}
-@media(max-width:780px){.stage{grid-template-columns:minmax(0,1fr)}.art{aspect-ratio:16/11}}
+@media(max-width:600px){.art{aspect-ratio:16/11}}
 @media(max-width:460px){.nav button span{display:none}.nav button{padding:0 18px}.grid2{grid-template-columns:minmax(0,1fr)}.p{flex-wrap:wrap}.p .sb{margin-left:62px}}
 </style>
 </head>
 <body>
-<main class="stage" id="stage">
+<header class="bar">
+  <p class="brand"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 30 30"><path d="M8 26L9 11Q12 6 15 2Q18 6 21 11L22 26Z" fill="#d7192d"/><path d="M15 3V26" stroke="#e9b949" stroke-width="2.5"/><path d="M15 8V13M12.5 10.5H17.5" stroke="#fff" stroke-width="1.5"/><rect x="7" y="21" width="16" height="5" rx="2.5" fill="#e9b949"/></svg></span>St. Nick Picks</p>
+  <nav class="tabs" aria-label="Choose a screen"><button type="button" id="tJoin">Join a room</button><button type="button" id="tOrg">Organize</button></nav>
+</header>
+<main class="stage join" id="stage">
   <section class="card hero">
     <div class="art" aria-hidden="true">
       <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
@@ -203,10 +212,10 @@ textarea{width:100%;min-height:190px;font:14px/1.5 Poppins,system-ui,sans-serif;
 
   <section class="card app" id="app">
     <div class="hi">
-      <p>Hello <b>Saint Nicholas,</b></p>
+      <p>Hello, <b>organizer</b></p>
       <span class="ava0" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M8 26L9 11Q12 6 15 2Q18 6 21 11L22 26Z" fill="#d7192d"/><path d="M15 3V26" stroke="#e9b949" stroke-width="2.5"/><path d="M15 8V13M12.5 10.5H17.5" stroke="#fff" stroke-width="1.5"/><rect x="7" y="21" width="16" height="5" rx="2.5" fill="#e9b949"/></svg></span>
     </div>
-    <p class="sm">Organizing a gift exchange?</p>
+    <p class="sm">Make a room, add the names, share the code, then draw.</p>
     <h2>Your rooms</h2>
     <div class="chips" id="chips"></div>
     <div id="room"><div class="empty">Opening your rooms…</div></div>
@@ -224,7 +233,7 @@ textarea{width:100%;min-height:190px;font:14px/1.5 Poppins,system-ui,sans-serif;
 {
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const LINK=location.origin+location.pathname;
+const LINK=location.origin+location.pathname+'#join';
 const KEYS='snd-rooms',ME='snd-me';
 const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
@@ -490,6 +499,13 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dim').hidden)cl
 
 /* keep "who joined" fresh while a drawn room is open */
 setInterval(()=>{if(cur&&!document.hidden)refresh(cur)},15000);
+
+/* two screens: Join (default, what invites open) and Organize */
+function view(v){const org=v==='org';$('stage').className='stage '+(org?'org':'join');$('tJoin').classList.toggle('on',!org);$('tOrg').classList.toggle('on',org);$('tJoin').setAttribute('aria-pressed',!org);$('tOrg').setAttribute('aria-pressed',org);store.set('snd-view',v);if(history.replaceState)history.replaceState(null,'',org?'#organize':location.pathname)}
+$('tJoin').addEventListener('click',()=>view('join'));
+$('tOrg').addEventListener('click',()=>view('org'));
+window.addEventListener('hashchange',()=>{if(location.hash==='#join')view('join');if(location.hash==='#organize')view('org')});
+view(location.hash==='#organize'?'org':location.hash==='#join'?'join':store.get('snd-view','join'));
 
 renderG();render(true);loadAll();
 }
