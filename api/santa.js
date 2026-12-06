@@ -139,7 +139,12 @@ async function act(b) {
       if (b.name !== undefined) room.name = text(b.name, 40) || 'Untitled';
       if (b.budget !== undefined) room.budget = text(b.budget, 7).replace(/\D/g, '');
       if (b.date !== undefined) room.date = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : '';
-      if (b.people !== undefined) { if (room.drawn) fail(409, 'Undo the draw before changing names.'); room.people = cleanPeople(b.people); }
+      if (b.people !== undefined) {
+        if (room.drawn) fail(409, 'Undo the draw before changing names.');
+        const next = cleanPeople(b.people), keep = new Set(next.map(p => p.id));
+        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.pins(rid), p.id); await db.del(K.tries(rid, p.id)); }
+        room.people = next;
+      }
       await save(rid, room);
       return { room: pub(room, await db.hkeys(K.pins(rid))) };
     }
@@ -147,16 +152,15 @@ async function act(b) {
       const room = await load(rid); admin(room, b.key);
       if (room.drawn) fail(409, 'Names are already drawn.');
       if (room.people.length < 3) fail(400, 'Add at least 3 people to draw.');
-      await db.del(K.pins(rid));
       await db.set(K.pairs(rid), JSON.stringify(drawPairs(room.people.map(p => p.id))));
       room.drawn = true; await save(rid, room);
-      return { room: pub(room, []) };
+      return { room: pub(room, await db.hkeys(K.pins(rid))) };
     }
     case 'undo': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.pairs(rid), K.pins(rid));
+      await db.del(K.pairs(rid));
       room.drawn = false; await save(rid, room);
-      return { room: pub(room, []) };
+      return { room: pub(room, await db.hkeys(K.pins(rid))) };
     }
     case 'reset': {
       const room = await load(rid); admin(room, b.key); const p = person(room, b.pid);
@@ -170,18 +174,16 @@ async function act(b) {
     }
     case 'status': {
       const room = await load(rid); const p = person(room, b.pid);
-      if (!room.drawn) fail(409, "Names haven't been drawn yet. Check back soon!");
       return { hasPin: !!(await db.hget(K.pins(rid), p.id)) };
     }
     case 'setpin': {
       const room = await load(rid); const p = person(room, b.pid);
-      if (!room.drawn) fail(409, "Names haven't been drawn yet.");
       const pin = String(b.pin ?? '');
       if (!pinOk(pin)) fail(400, 'That PIN is too easy to guess. Pick one that passes every rule.');
       const salt = mk(16);
       const won = await db.hsetnx(K.pins(rid), p.id, `${salt}:${hashPin(pin, salt)}`);
       if (!won) fail(409, 'Someone already set a PIN for this name. If it was not you, tell your organizer.');
-      return { to: await pickFor(rid, room, p.id) };
+      return { to: room.drawn ? await pickFor(rid, room, p.id) : null };
     }
     case 'login': {
       const room = await load(rid); const p = person(room, b.pid);
@@ -196,7 +198,7 @@ async function act(b) {
         fail(401, left > 0 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong PINs. Wait 15 minutes, or ask your organizer to reset your PIN.');
       }
       await db.del(tk);
-      return { to: await pickFor(rid, room, p.id) };
+      return { to: room.drawn ? await pickFor(rid, room, p.id) : null };
     }
     default: fail(400, 'Unknown action.');
   }

@@ -264,7 +264,7 @@ function renderG(){
   const H=$('hb'),R=G.room,p=R&&R.people.find(x=>x.id===G.pid);
   if(G.step==='room'){
     const m=store.get(ME,null);
-    H.innerHTML=`<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Enter the room code from your organizer, then log in with your name.</p>
+    H.innerHTML=`<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
       ${m?`<button type="button" class="link" id="gMe">Continue as ${esc(m.name)} in ${esc(m.room)}</button>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
@@ -279,7 +279,7 @@ function renderG(){
       <button class="solid wide" type="submit" id="saveP">Save PIN and see my person</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='pin'){
-    H.innerHTML=`<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to see who you're gifting.</p>
+    H.innerHTML=`<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">${R.drawn?"Enter your PIN to see who you're gifting.":"Names aren't drawn yet. Enter your PIN after the draw to see your person."}</p>
       <form class="row2" id="fPin" autocomplete="off"><input id="pinIn" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN"><button class="solid" type="submit">Open</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status">Forgot it? Your organizer can reset your PIN.</p>`;
   }
@@ -293,7 +293,7 @@ async function openRoom(raw){
   if(rid.length!==6){gsay('Room codes have 6 letters and numbers, like K7F3QX.','err');return}
   gsay('Opening…');
   try{const {room}=await api('get',{rid});
-    if(!room.drawn){gsay(`Found ${room.name}, but names haven't been drawn yet. Check back soon!`,'err');return}
+    if(!room.people.length){gsay(`Found ${room.name}, but no names are added yet. Check back soon!`,'err');return}
     G={step:'name',rid,room};go('name')}
   catch(e){gsay(e.message,'err')}
 }
@@ -304,6 +304,10 @@ async function enterAs(pid){
 function reveal(to){
   const R=G.room,p=R.people.find(x=>x.id===G.pid);
   store.set(ME,{rid:G.rid,pid:G.pid,name:p.name,room:R.name});
+  if(!to){
+    dlg(`<h3 id="dT">You're in, ${esc(p.name)}!</h3><p>Your PIN is saved. Names haven't been drawn yet. Come back after your organizer draws, enter your PIN, and you'll see your person.</p><button type="button" class="solid wide" id="dDone">OK</button>`,'dDone');
+    go('pin');if(rooms[G.rid])refresh(G.rid);return;
+  }
   const det=[peso(R.budget)?`Keep it within <b>${esc(peso(R.budget))}</b>.`:'',R.date?`Gifts swap on <b>${esc(fmtDate(R.date))}</b>.`:''].filter(Boolean).join(' ');
   dlg(`<p>${esc(p.name)}, you're the Saint Nicholas for</p><div class="big pop" id="dT">${esc(to)}</div><p>${det} Shh, keep it a secret!</p><button type="button" class="solid wide" id="dDone">Got it, hide</button>`,'dDone');
   go('pin');
@@ -344,7 +348,7 @@ $('hb').addEventListener('click',async e=>{
   if(b.id==='sugNew')$('sugV').textContent=suggest();
   if(b.id==='sugUse'){const v=$('sugV').textContent;$('pin1').value=$('pin2').value=v;checkRules();gsay(`Using ${v}. Remember it!`,'ok')}
   if(b.id==='gMe'){const m=store.get(ME,null);if(!m)return;gsay('Opening…');
-    try{const {room}=await api('get',{rid:m.rid});if(!room.drawn||!room.people.find(x=>x.id===m.pid))throw new Error();G={step:'pin',rid:m.rid,room};enterAs(m.pid)}
+    try{const {room}=await api('get',{rid:m.rid});if(!room.people.find(x=>x.id===m.pid))throw new Error();G={step:'pin',rid:m.rid,room};enterAs(m.pid)}
     catch(x){store.set(ME,null);renderG();gsay('That room changed. Enter the room code again.','err')}}
 });
 
@@ -371,16 +375,16 @@ function renderRoom(full){
       <div id="top"></div><form class="row2" id="addForm" autocomplete="off" style="margin-bottom:6px"><input id="nName" placeholder="Add a name" maxlength="30" aria-label="Name"><button type="submit">Add</button></form>
       <div class="list" id="list"></div><div id="dr"></div><p class="tag" id="tag"></p><p class="msg" id="rmsg" style="margin:0 2px 14px"></p>`;
   }
-  $('top').innerHTML=d?`<div class="codeBox"><span><small>Room code</small><strong>${esc(cur)}</strong></span><button type="button" id="inv">Copy invite for everyone</button></div>`:'';
+  $('top').innerHTML=`<div class="codeBox"><span><small>Room code</small><strong>${esc(cur)}</strong></span><button type="button" id="inv">Copy invite for everyone</button></div>`;
   $('addForm').hidden=d;
   const jn=R.people.filter(p=>joined.has(p.id)).length;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id);return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${!d?'Waiting for the draw':j?'Joined, PIN set':'Not joined yet'}</div></div>
-    ${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}</div>`}).join('')
+    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${j?'Joined, PIN set':'Not joined yet'}</div></div>
+    ${j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
     :'<div class="empty">No names yet. Add everyone joining this exchange.</div>';
   $('dr').innerHTML=d?'':`<div class="drawRow"><button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button></div>`;
-  $('tag').innerHTML=d?`<b>${jn} of ${n}</b> have joined. Send the invite to your group chat. Each person logs in with their name and makes a PIN. Nobody, you included, can see the pairs.`
-    :n<3?'Add at least 3 people to draw.':'Names lock once you draw. Ready when everyone is in.';
+  $('tag').innerHTML=d?`Names are drawn! <b>${jn} of ${n}</b> have made a PIN. Everyone enters their PIN to see their person. Nobody, you included, can see the pairs.`
+    :`<b>${jn} of ${n}</b> have joined. Share the room code: people can join and make their PIN now, then you press Draw.${n<3?' Add at least 3 people to draw.':''}`;
   $('undo').disabled=!d;
 }
 function render(full){renderChips();renderRoom(full)}
@@ -414,7 +418,7 @@ const timers={};
 function later(field,val){const rid=cur;clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val})}catch(e){say(e.message,true)}},600)}
 function invite(R){
   const bits=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange day: ${fmtDate(R.date)}`:''].filter(Boolean).join('\n');
-  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}\n2. Enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN so only you can see who you got.\n\nKeep your PIN to yourself!`;
+  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}\n2. Enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN.\n5. After the draw, enter your PIN to see who you got.\n\nKeep your PIN to yourself!`;
 }
 async function copyOr(text,title,okMsg){
   try{await navigator.clipboard.writeText(text);say(okMsg)}
@@ -434,7 +438,7 @@ $('room').addEventListener('click',async e=>{
   if(b.dataset.new!==undefined){newRoom(b.dataset.new);return}
   if(b.dataset.open!==undefined){openDlg();return}
   const R=rooms[cur];
-  if(b.id==='draw'){b.disabled=true;b.textContent='Drawing…';call('draw',{},`Names drawn for ${R.people.length} people. Copy the invite and send it to your group.`);return}
+  if(b.id==='draw'){b.disabled=true;b.textContent='Drawing…';call('draw',{},`Names drawn for ${R.people.length} people. Everyone can now see their person with their PIN.`);return}
   if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
   if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
   if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name}'s PIN was reset. They can log in and make a new one.`))}
@@ -453,7 +457,7 @@ $('room').addEventListener('input',e=>{
   if(t.id==='rBudget'){t.value=t.value.replace(/\D/g,'');R.budget=t.value;later('budget',t.value)}
   if(t.id==='rDate'){R.date=t.value;later('date',t.value)}
 });
-$('undo').addEventListener('click',()=>{if(rooms[cur]?.drawn)confirmTap('undo',$('undo'),'Tap again to undo',()=>call('undo',{},'Draw undone. Everyone will need to log in again after the next draw.'))});
+$('undo').addEventListener('click',()=>{if(rooms[cur]?.drawn)confirmTap('undo',$('undo'),'Tap again to undo',()=>call('undo',{},'Draw undone. Everyone keeps their PIN.'))});
 $('del').addEventListener('click',()=>{if(!rooms[cur])return;confirmTap('del',$('del'),'Tap again to delete',async()=>{
   const rid=cur,name=rooms[rid].name;
   try{await api('delete',{rid,key:keyOf(rid)});delete rooms[rid];keys=keys.filter(k=>k.rid!==rid);saveKeys();cur=mine()[0]?.rid||null;render(true);say(`Deleted ${name}.`)}
@@ -485,7 +489,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dim').hidden)cl
 {let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;let h='';for(let i=0;i<46;i++)h+=`<circle cx="${(r()*400).toFixed(1)}" cy="${(r()*230).toFixed(1)}" r="${(0.8+r()*2.2).toFixed(1)}" opacity="${(.45+r()*.5).toFixed(2)}"/>`;$('flakes').innerHTML=h}
 
 /* keep "who joined" fresh while a drawn room is open */
-setInterval(()=>{if(cur&&rooms[cur]?.drawn&&!document.hidden)refresh(cur)},15000);
+setInterval(()=>{if(cur&&!document.hidden)refresh(cur)},15000);
 
 renderG();render(true);loadAll();
 }
