@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>St. Nick Picks</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: cheerful holiday app, clean like a shipped mobile product
+   IDEA a festive app: the red hero card is the participant's login (room, name, PIN), beside the organizer's rooms screen
+   PICTURE drawn scene of Saint Nicholas, a reindeer and a snowman on snowy hills, red sky, falling snow
+   COLOUR blush pink ground, white cards, Christmas red primary, small green and gold touches
+   TYPE Poppins throughout, bold for names and titles
+   LAYOUT two app cards side by side on a laptop (login left, rooms right); stacked on phones; participants see the login card alone */
+:root{color-scheme:light dark;--bg:light-dark(#fdeeee,#1c1012);--card:light-dark(#ffffff,#2a191c);--ink:light-dark(#1d1416,#fbeff0);--mute:light-dark(#7d6c6f,#c7b1b4);--line:light-dark(#f0e1e2,#3d2a2d);--soft:light-dark(#fff5f5,#331f22);--red:#d7192d;--green:light-dark(#178a4a,#4cc985);--snow:light-dark(rgba(215,25,45,.07),rgba(255,255,255,.05))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+[hidden]{display:none!important}
+body{background:var(--bg);background-image:radial-gradient(var(--snow) 2px,transparent 2.5px),radial-gradient(var(--snow) 1.5px,transparent 2px);background-size:46px 46px,29px 29px;background-position:0 0,13px 17px;color:var(--ink);font:15px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+.stage{max-width:1080px;margin:0 auto;padding:clamp(16px,4vw,48px) max(4vw,16px);display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(16px,3vw,36px);align-items:start}
+.stage.guest{grid-template-columns:minmax(0,480px);justify-content:center}
+.stage.guest .app{display:none}
+.card{background:var(--card);border-radius:34px;box-shadow:0 18px 50px rgba(160,20,40,.12);overflow:hidden}
+.art{position:relative;aspect-ratio:4/3;background:var(--red)}
+.art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hb{padding:24px clamp(20px,3vw,32px) 30px}
+h1{font:700 clamp(25px,3.2vw,31px)/1.18 Poppins,sans-serif;margin:0 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
+.lead{color:var(--mute);margin:0 0 16px}
+.meta{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 14px}
+.pill{background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:3px 12px;font-size:13px;font-weight:500;white-space:nowrap}
+.row2{display:flex;gap:8px}
+input{font:16px Poppins,system-ui,sans-serif;min-height:48px;padding:0 18px;border:1.5px solid var(--line);border-radius:999px;background:var(--soft);color:var(--ink);width:100%}
+input::placeholder{color:var(--mute)}
+.caps{text-transform:uppercase;letter-spacing:.12em;font-weight:600}
+.caps::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
+.pin{font-size:24px;letter-spacing:.5em;text-align:center;font-weight:700;padding:0 0 0 .5em}
+.pin::placeholder{font-size:15px;letter-spacing:0;font-weight:400}
+input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:2px}
+button{font:600 15px/1 Poppins,system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid var(--red);background:none;color:var(--red);cursor:pointer;white-space:nowrap}
+button:hover{background:color-mix(in srgb,var(--red) 8%,transparent)}
+button:disabled{opacity:.4;cursor:default}
+.solid{background:var(--red);color:#fff;box-shadow:0 8px 20px rgba(215,25,45,.3)}
+.solid:hover{background:#e52238}
+.solid:active{transform:translateY(1px)}
+.wide{width:100%;min-height:54px;font-size:16px}
+.link{border:0;min-height:40px;padding:0 4px;color:var(--mute);font-weight:500;font-size:14px;text-decoration:underline;text-underline-offset:3px}
+.link:hover{background:none;color:var(--red)}
+.msg{margin:12px 0 0;min-height:1.4em;font-size:14px;color:var(--mute)}
+.msg.err{color:var(--red)}
+.msg.ok{color:var(--green)}
+.pins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.pins label{font-size:13px;color:var(--mute);display:block}
+.pins input{margin-top:3px}
+.rules{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:3px;font-size:13px;color:var(--mute)}
+.rules li{display:flex;gap:8px;align-items:center}
+.rules li::before{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none}
+.rules li.ok{color:var(--green)}
+.rules li.ok::before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");border-color:var(--green)}
+.rules li.bad{color:var(--red)}
+.rules li.bad::before{border-color:var(--red)}
+.sug{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border:1.5px dashed var(--line);border-radius:18px;padding:8px 8px 8px 16px;margin-bottom:14px;flex-wrap:wrap}
+.sug b{font-size:22px;letter-spacing:.3em;color:var(--red)}
+.sug button{min-height:40px;font-size:14px}
+.app{padding:30px clamp(18px,3vw,30px) 0;display:flex;flex-direction:column}
+.hi{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.hi p{margin:0;font-size:17px}
+.ava0{width:50px;height:50px;border-radius:50%;border:2px solid var(--red);display:grid;place-items:center;background:var(--soft);flex:none}
+.sm{color:var(--mute);margin:14px 0 0;font-size:14px}
+h2{font:700 21px/1.25 Poppins,sans-serif;margin:0 0 14px}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:8px;scrollbar-width:none}
+.chip{min-height:40px;padding:0 18px;border:1.5px solid var(--line);color:var(--ink);font-weight:500;font-size:14px;flex:none}
+.chip.on{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 6px 14px rgba(215,25,45,.28)}
+.chip.new{border-style:dashed;color:var(--red)}
+.rname{font:700 19px Poppins,sans-serif;border-radius:16px;padding:0 14px;margin-bottom:10px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+.grid2 label{font-size:13px;color:var(--mute);display:block}
+.grid2 input{min-height:42px;font-size:15px;margin-top:2px}
+.peso{position:relative;display:block;margin-top:2px}
+.peso span{position:absolute;left:16px;top:50%;transform:translateY(-50%);font-weight:600;color:var(--ink);pointer-events:none}
+.peso input{padding-left:34px;margin-top:0}
+.codeBox{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--red);color:#fff;border-radius:22px;padding:14px 14px 14px 20px;margin:4px 2px 12px}
+.codeBox small{display:block;font-size:12px;opacity:.85}
+.codeBox strong{font-size:26px;letter-spacing:.14em;line-height:1.2}
+.codeBox button{background:#fff;color:var(--red);border-color:#fff;min-height:44px;font-size:14px}
+.list{display:grid;gap:10px;padding:6px 2px 14px}
+.p{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:22px;padding:10px 10px 10px 12px;box-shadow:0 6px 22px rgba(120,20,30,.08);border:1px solid var(--line)}
+.ava{width:50px;height:50px;flex:none;position:relative}
+.ava i{position:absolute;inset:6px 0 0;border-radius:50%;display:grid;place-items:center;font:700 18px Poppins,sans-serif;font-style:normal;color:#fff}
+.ava svg{position:absolute;left:7px;top:-8px;width:38px;height:25px}
+.p .tx{flex:1}
+.p .nm{font-weight:600;font-size:16px;overflow-wrap:anywhere;line-height:1.3}
+.p .st{font-size:13px;color:var(--mute)}
+.p .st.ok{color:var(--green)}
+.x{min-height:44px;width:44px;padding:0;border:0;color:var(--mute);font-size:24px;font-weight:400}
+.sb{min-height:40px;font-size:13px;padding:0 14px;border-color:var(--line);color:var(--ink)}
+.sb.warn{border-color:var(--red);color:var(--red)}
+.empty{text-align:center;color:var(--mute);padding:26px 16px;border:1.5px dashed var(--line);border-radius:22px}
+.empty .chips{justify-content:center;flex-wrap:wrap;margin-top:12px}
+.drawRow{margin:0 2px 14px}
+.tag{font-size:13px;color:var(--mute);margin:0 2px 8px}
+.tag b{color:var(--ink)}
+.nav{margin:auto -30px 0;padding:10px 14px;border-top:1px solid var(--line);display:flex;justify-content:space-around;gap:6px;background:var(--card)}
+.nav button{border:0;color:var(--mute);font-weight:500;font-size:13px;display:flex;align-items:center;gap:8px;padding:0 14px}
+.nav button.warn{color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.nav svg{width:20px;height:20px}
+.dim{position:fixed;inset:0;background:rgba(40,6,12,.55);backdrop-filter:blur(3px);display:grid;place-items:center;padding:16px;z-index:9}
+.dim[hidden]{display:none}
+.box{width:min(420px,100%);max-height:calc(100% - 16px);overflow:auto;background:var(--card);border-radius:30px;text-align:center}
+.box .top{background:var(--red);height:120px;position:relative}
+.box .top svg{position:absolute;inset:0;width:100%;height:100%}
+.box .in{padding:22px 24px 26px}
+.box h3{font:700 22px/1.25 Poppins,sans-serif;margin:0 0 6px}
+.box p{color:var(--mute);margin:0 0 14px}
+.big{font:700 clamp(34px,9vw,44px)/1.1 Poppins,sans-serif;color:var(--red);margin:4px 0 12px;overflow-wrap:anywhere}
+textarea{width:100%;min-height:190px;font:14px/1.5 Poppins,system-ui,sans-serif;padding:12px 14px;border:1.5px solid var(--line);border-radius:16px;background:var(--soft);color:var(--ink);resize:vertical;margin-bottom:14px;text-align:left}
+.pop{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}
+@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:reduce){.pop{animation:none}}
+@media(max-width:780px){.stage{grid-template-columns:minmax(0,1fr)}.art{aspect-ratio:16/11}}
+@media(max-width:460px){.nav button span{display:none}.nav button{padding:0 18px}.grid2{grid-template-columns:minmax(0,1fr)}.p{flex-wrap:wrap}.p .sb{margin-left:62px}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage">
+  <section class="card hero">
+    <div class="art" aria-hidden="true">
+      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8213a"/><stop offset="1" stop-color="#b80e22"/></linearGradient>
+          <radialGradient id="suit" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0384c"/><stop offset="1" stop-color="#b30d20"/></radialGradient>
+          <radialGradient id="ball" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dfe6ef"/></radialGradient>
+          <radialGradient id="fur" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#cf9663"/><stop offset="1" stop-color="#94613a"/></radialGradient>
+          <g id="cloud"><circle cx="0" cy="0" r="11"/><circle cx="13" cy="-6" r="14"/><circle cx="28" cy="0" r="10"/><rect x="0" y="-2" width="28" height="11" rx="5"/></g>
+          <path id="tree" d="M0 0L-16 34H-6L-20 62H20L6 34H16Z"/>
+        </defs>
+        <rect width="400" height="300" fill="url(#sky)"/>
+        <g fill="#fff" opacity=".95"><use href="#cloud" x="52" y="62"/><use href="#cloud" x="290" y="48"/><use href="#cloud" x="330" y="112" transform="scale(.8) translate(82 28)"/><use href="#cloud" x="150" y="40" transform="scale(.7) translate(64 17)"/></g>
+        <g id="flakes" fill="#fff"></g>
+        <g fill="#a00b1d"><use href="#tree" x="30" y="178"/><use href="#tree" x="62" y="196" transform="scale(.8) translate(15 49)"/><use href="#tree" x="368" y="176"/><use href="#tree" x="338" y="198" transform="scale(.8) translate(84 50)"/></g>
+        <path d="M0 238Q110 206 220 230T400 222V300H0Z" fill="#f8dde0"/>
+        <path d="M0 262Q120 240 220 256T400 250V300H0Z" fill="#fff"/>
+        <g fill="#f1d3d7"><ellipse cx="100" cy="262" rx="34" ry="6"/><ellipse cx="203" cy="262" rx="50" ry="7"/><ellipse cx="306" cy="262" rx="36" ry="6"/></g>
+        <!-- reindeer -->
+        <g>
+          <g stroke="#6b4425" stroke-width="5" stroke-linecap="round" fill="none"><path d="M90 142L80 118L68 110M80 118L84 104M86 132L74 128"/><path d="M110 142L120 118L132 110M120 118L116 104M114 132L126 128"/></g>
+          <rect x="86" y="242" width="11" height="18" rx="4" fill="#8a5a32"/><rect x="104" y="242" width="11" height="18" rx="4" fill="#8a5a32"/>
+          <rect x="85" y="254" width="13" height="7" rx="3" fill="#3a2414"/><rect x="103" y="254" width="13" height="7" rx="3" fill="#3a2414"/>
+          <ellipse cx="100" cy="220" rx="27" ry="32" fill="url(#fur)"/>
+          <ellipse cx="100" cy="228" rx="14" ry="19" fill="#ecc9a2"/>
+          <ellipse cx="78" cy="152" rx="11" ry="5" fill="#94613a" transform="rotate(-25 78 152)"/><ellipse cx="122" cy="152" rx="11" ry="5" fill="#94613a" transform="rotate(25 122 152)"/>
+          <ellipse cx="100" cy="162" rx="22" ry="25" fill="url(#fur)"/>
+          <ellipse cx="100" cy="178" rx="15" ry="11" fill="#ecc9a2"/>
+          <circle cx="92" cy="157" r="3.4" fill="#2b1a14"/><circle cx="108" cy="157" r="3.4" fill="#2b1a14"/><circle cx="93" cy="156" r="1.1" fill="#fff"/><circle cx="109" cy="156" r="1.1" fill="#fff"/>
+          <circle cx="100" cy="172" r="7" fill="#e0182d"/><circle cx="98" cy="170" r="2" fill="#ff8a96"/>
+          <path d="M95 182Q100 186 105 182" stroke="#6b4425" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+          <rect x="80" y="190" width="40" height="10" rx="5" fill="#1f9d55"/><rect x="104" y="196" width="9" height="22" rx="4" fill="#178048"/>
+        </g>
+        <!-- sack -->
+        <path d="M232 250C222 234 226 206 246 196L252 188L262 194C282 204 286 234 274 252Z" fill="#8f0c1c"/>
+        <path d="M246 196Q256 200 262 194" stroke="#e9b949" stroke-width="3" fill="none"/>
+        <!-- saint nicholas -->
+        <g>
+          <g stroke="#e9b949" stroke-linecap="round" fill="none"><path d="M150 258V112" stroke-width="5"/><path d="M150 114C149 92 176 92 174 110C173 120 162 121 161 113" stroke-width="5"/></g>
+          <rect x="181" y="238" width="16" height="22" rx="5" fill="#1d1416"/><rect x="205" y="238" width="16" height="22" rx="5" fill="#1d1416"/>
+          <ellipse cx="160" cy="204" rx="13" ry="25" fill="url(#suit)" transform="rotate(18 160 204)"/><ellipse cx="242" cy="204" rx="13" ry="25" fill="url(#suit)" transform="rotate(-18 242 204)"/>
+          <circle cx="153" cy="226" r="9" fill="#1d1416"/><circle cx="249" cy="226" r="9" fill="#1d1416"/>
+          <ellipse cx="201" cy="208" rx="40" ry="42" fill="url(#suit)"/>
+          <rect x="196" y="176" width="10" height="72" fill="#fff"/>
+          <rect x="161" y="214" width="80" height="11" fill="#1d1416"/>
+          <rect x="192" y="211" width="18" height="17" rx="3" fill="none" stroke="#e9b949" stroke-width="4"/>
+          <path d="M172 140Q170 190 201 196Q232 190 230 140Q216 160 201 158Q186 160 172 140Z" fill="#fff"/>
+          <circle cx="201" cy="140" r="24" fill="#f6c9a8"/>
+          <path d="M177 148Q172 192 201 198Q230 192 225 148Q214 165 201 163Q188 165 177 148Z" fill="#fff"/>
+          <ellipse cx="192" cy="153" rx="10" ry="5.5" fill="#fff" stroke="#e9e9ee"/><ellipse cx="210" cy="153" rx="10" ry="5.5" fill="#fff" stroke="#e9e9ee"/>
+          <circle cx="201" cy="148" r="5.5" fill="#ef8b7c"/>
+          <circle cx="191" cy="137" r="3" fill="#2b1a14"/><circle cx="211" cy="137" r="3" fill="#2b1a14"/><circle cx="192" cy="136" r="1" fill="#fff"/><circle cx="212" cy="136" r="1" fill="#fff"/>
+          <circle cx="184" cy="147" r="4" fill="#f4a39a" opacity=".7"/><circle cx="218" cy="147" r="4" fill="#f4a39a" opacity=".7"/>
+          <path d="M185 130Q191 126 196 130M206 130Q211 126 217 130" stroke="#fff" stroke-width="3.5" stroke-linecap="round" fill="none"/>
+          <path d="M177 128L179 96Q190 84 201 70Q212 84 223 96L225 128Z" fill="url(#suit)"/>
+          <path d="M201 70L201 128" stroke="#e9b949" stroke-width="7"/>
+          <path d="M201 84V100M194 91H208" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+          <rect x="174" y="119" width="54" height="11" rx="5" fill="#e9b949"/>
+          <path d="M226 128Q236 140 232 154" stroke="#e9b949" stroke-width="3" fill="none" stroke-linecap="round"/>
+        </g>
+        <!-- snowman -->
+        <g>
+          <g stroke="#6b4425" stroke-width="3.5" stroke-linecap="round" fill="none"><path d="M285 188L262 172M268 176L262 166"/><path d="M325 188L346 170M340 174L348 166"/></g>
+          <circle cx="306" cy="232" r="30" fill="url(#ball)"/>
+          <circle cx="306" cy="188" r="22" fill="url(#ball)"/>
+          <circle cx="306" cy="182" r="2.6" fill="#1d1416"/><circle cx="306" cy="194" r="2.6" fill="#1d1416"/>
+          <circle cx="306" cy="152" r="18" fill="url(#ball)"/>
+          <rect x="287" y="165" width="38" height="9" rx="4.5" fill="#d7192d"/><rect x="312" y="170" width="9" height="20" rx="4" fill="#b30d20"/>
+          <circle cx="300" cy="149" r="2.4" fill="#1d1416"/><circle cx="312" cy="149" r="2.4" fill="#1d1416"/>
+          <path d="M306 154L324 158L306 159Z" fill="#f08a24"/>
+          <rect x="286" y="132" width="40" height="6" rx="3" fill="#1d1416"/><rect x="293" y="104" width="26" height="31" rx="3" fill="#1d1416"/><rect x="293" y="126" width="26" height="5" fill="#d7192d"/>
+        </g>
+      </svg>
+    </div>
+    <div class="hb" id="hb"></div>
+  </section>
+
+  <section class="card app" id="app">
+    <div class="hi">
+      <p>Hello <b>Saint Nicholas,</b></p>
+      <span class="ava0" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M8 26L9 11Q12 6 15 2Q18 6 21 11L22 26Z" fill="#d7192d"/><path d="M15 3V26" stroke="#e9b949" stroke-width="2.5"/><path d="M15 8V13M12.5 10.5H17.5" stroke="#fff" stroke-width="1.5"/><rect x="7" y="21" width="16" height="5" rx="2.5" fill="#e9b949"/></svg></span>
+    </div>
+    <p class="sm">Organizing a gift exchange?</p>
+    <h2>Your rooms</h2>
+    <div class="chips" id="chips"></div>
+    <div id="room"><div class="empty">Opening your rooms…</div></div>
+    <nav class="nav" id="nav" hidden>
+      <button id="undo" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg><span id="undoTx">Undo draw</span></button>
+      <button id="keyBtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="8" cy="15" r="4"/><path d="M11 12l9-9M17 6l3 3M15 8l2 2"/></svg><span>Organizer key</span></button>
+      <button id="del" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span id="delTx">Delete room</span></button>
+    </nav>
+  </section>
+</main>
+
+<div class="dim" id="dim" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dT" id="box"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LINK=location.origin+location.pathname;
+const KEYS='snd-rooms',ME='snd-me';
+const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
+const mk=n=>Array.from({length:n},()=>AB[rnd(AB.length)]).join('');
+const tones=['#d7192d','#1f9d55','#e0a21b','#3a7bd5','#9b3fc0','#e2557a','#178a8a','#c4622d'];
+const hat='<svg viewBox="0 0 40 26"><path d="M12 25L13 11Q17 6 20 1Q23 6 27 11L28 25Z" fill="#d7192d"/><path d="M20 2V25" stroke="#e9b949" stroke-width="3"/><path d="M20 8V14M17 11H23" stroke="#fff" stroke-width="1.6"/><rect x="11" y="20" width="18" height="5" rx="2.5" fill="#e9b949"/></svg>';
+const fmtDate=s=>{if(!s)return '';const[y,m,d]=s.split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'}):''};
+const peso=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return n?'₱'+n.toLocaleString('en-PH'):''};
+const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+
+async function api(action,data){
+  let r;
+  try{r=await fetch('/api/santa',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},data))})}
+  catch(e){throw Object.assign(new Error('Could not reach the server. Check your internet and try again.'),{status:0})}
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again.'),{status:r.status});
+  return j;
+}
+
+/* ---------- PIN rules (the server checks the same ones) ---------- */
+const RULES=[
+  ['len','Exactly 4 numbers',p=>/^\d{4}$/.test(p)],
+  ['same','Not all the same, like 0000 or 1111',p=>!/^(\d)\1{3}$/.test(p)],
+  ['run','Not in a row, like 1234, 4567 or 9876',p=>{const d=[...p].map(Number);const up=d.every((x,i)=>!i||x===(d[i-1]+1)%10),dn=d.every((x,i)=>!i||x===(d[i-1]+9)%10);return !(up||dn)}],
+  ['pair','Not a repeat, like 1212 or 2525',p=>!/^(\d\d)\1$/.test(p)],
+  ['three','No number used 3 times, like 1112',p=>!/(\d).*\1.*\1/.test(p)],
+  ['pad','Not straight down the keypad, like 2580',p=>!['2580','0852','1470','0741','3690','0963','1379','9731','7913','3197'].includes(p)]
+];
+const pinOk=p=>RULES.every(r=>r[2](p));
+function suggest(){for(;;){let p;if(rnd(2)){const a=rnd(10),b=rnd(10);if(a===b)continue;p=`${a}${b}${b}${a}`}else p=String(rnd(10000)).padStart(4,'0');if(pinOk(p))return p}}
+
+/* ---------- participant login (left card) ---------- */
+let G={step:'room'};
+const heroMeta=R=>`<div class="meta">${peso(R.budget)?`<span class="pill">Budget ${esc(peso(R.budget))}</span>`:''}${R.date?`<span class="pill">${esc(fmtDate(R.date))}</span>`:''}<span class="pill">${R.people.length} people</span></div>`;
+function renderG(){
+  const H=$('hb'),R=G.room,p=R&&R.people.find(x=>x.id===G.pid);
+  if(G.step==='room'){
+    const m=store.get(ME,null);
+    H.innerHTML=`<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Enter the room code from your organizer, then log in with your name.</p>
+      <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
+      ${m?`<button type="button" class="link" id="gMe">Continue as ${esc(m.name)} in ${esc(m.room)}</button>`:''}<p class="msg" id="gm" role="status"></p>`;
+  }else if(G.step==='name'){
+    H.innerHTML=`<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Log in by typing your name the way your organizer wrote it.</p>
+      <form class="row2" id="fName" autocomplete="off"><input id="gName" placeholder="Your name" maxlength="30" aria-label="Your name"><button class="solid" type="submit">Next</button></form>
+      <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg" id="gm" role="status"></p>`;
+  }else if(G.step==='create'){
+    H.innerHTML=`<h1>Hi ${esc(p.name)}!</h1><p class="lead">Create a 4-digit PIN. You'll use it to see your person, so nobody else can peek.</p>
+      <form id="fCreate" autocomplete="off"><div class="pins"><label>New PIN<input id="pin1" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label><label>Type it again<input id="pin2" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label></div>
+      <ul class="rules">${RULES.map(r=>`<li data-r="${r[0]}">${r[1]}</li>`).join('')}</ul>
+      <div class="sug"><span>Need an idea? <b id="sugV">${suggest()}</b></span><span class="row2"><button type="button" class="sb" id="sugNew">Another</button><button type="button" class="sb" id="sugUse">Use this</button></span></div>
+      <button class="solid wide" type="submit" id="saveP">Save PIN and see my person</button></form>
+      <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status"></p>`;
+  }else if(G.step==='pin'){
+    H.innerHTML=`<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to see who you're gifting.</p>
+      <form class="row2" id="fPin" autocomplete="off"><input id="pinIn" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN"><button class="solid" type="submit">Open</button></form>
+      <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status">Forgot it? Your organizer can reset your PIN.</p>`;
+  }
+  const f=H.querySelector('input');if(f&&G.focus)f.focus();G.focus=false;
+}
+const gsay=(t,c)=>{const m=$('gm');if(m){m.textContent=t;m.className='msg'+(c?' '+c:'')}};
+function go(step){G.step=step;G.focus=true;renderG()}
+function checkRules(){const a=$('pin1').value;for(const r of RULES)document.querySelector(`[data-r="${r[0]}"]`).className=a.length<4?'':(r[2](a)?'ok':'bad')}
+async function openRoom(raw){
+  const rid=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
+  if(rid.length!==6){gsay('Room codes have 6 letters and numbers, like K7F3QX.','err');return}
+  gsay('Opening…');
+  try{const {room}=await api('get',{rid});
+    if(!room.drawn){gsay(`Found ${room.name}, but names haven't been drawn yet. Check back soon!`,'err');return}
+    G={step:'name',rid,room};go('name')}
+  catch(e){gsay(e.message,'err')}
+}
+async function enterAs(pid){
+  try{const s=await api('status',{rid:G.rid,pid});G.pid=pid;go(s.hasPin?'pin':'create')}
+  catch(e){gsay(e.message,'err')}
+}
+function reveal(to){
+  const R=G.room,p=R.people.find(x=>x.id===G.pid);
+  store.set(ME,{rid:G.rid,pid:G.pid,name:p.name,room:R.name});
+  const det=[peso(R.budget)?`Keep it within <b>${esc(peso(R.budget))}</b>.`:'',R.date?`Gifts swap on <b>${esc(fmtDate(R.date))}</b>.`:''].filter(Boolean).join(' ');
+  dlg(`<p>${esc(p.name)}, you're the Saint Nicholas for</p><div class="big pop" id="dT">${esc(to)}</div><p>${det} Shh, keep it a secret!</p><button type="button" class="solid wide" id="dDone">Got it, hide</button>`,'dDone');
+  go('pin');
+  if(rooms[G.rid])refresh(G.rid);
+}
+$('hb').addEventListener('submit',async e=>{
+  e.preventDefault();const id=e.target.id;
+  if(id==='fRoom')openRoom($('gRid').value);
+  if(id==='fName'){
+    const n=norm($('gName').value);if(!n)return;
+    const ps=G.room.people;let p=ps.find(x=>norm(x.name)===n);
+    if(!p){const near=ps.filter(x=>norm(x.name).startsWith(n)||norm(x.name).split(' ')[0]===n.split(' ')[0]);if(near.length===1)p=near[0]}
+    if(!p){gsay("That name isn't in this room. Type it the way your organizer wrote it.",'err');return}
+    enterAs(p.id);
+  }
+  if(id==='fCreate'){
+    const a=$('pin1').value,b=$('pin2').value;
+    if(!pinOk(a)){checkRules();gsay('That PIN is too easy to guess. Pick one that passes every rule.','err');return}
+    if(a!==b){gsay("The two PINs don't match.",'err');return}
+    $('saveP').disabled=true;gsay('Saving your PIN…');
+    try{const {to}=await api('setpin',{rid:G.rid,pid:G.pid,pin:a});reveal(to)}
+    catch(err){if(err.status===409&&/already/.test(err.message)){go('pin');gsay(err.message,'err')}else{$('saveP').disabled=false;gsay(err.message,'err')}}
+  }
+  if(id==='fPin'){
+    const pin=$('pinIn').value;if(pin.length!==4){gsay('Enter your 4-digit PIN.','err');return}
+    gsay('Checking…');
+    try{const {to}=await api('login',{rid:G.rid,pid:G.pid,pin});reveal(to)}
+    catch(err){$('pinIn').value='';if(err.status===409&&/No PIN/.test(err.message)){go('create');return}gsay(err.message,'err')}
+  }
+});
+$('hb').addEventListener('input',e=>{
+  if(e.target.classList.contains('pin'))e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
+  if(e.target.id==='pin1'||e.target.id==='pin2')checkRules();
+});
+$('hb').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.go){store.set(ME,null);if(b.dataset.go==='room')G={step:'room'};go(b.dataset.go)}
+  if(b.id==='sugNew')$('sugV').textContent=suggest();
+  if(b.id==='sugUse'){const v=$('sugV').textContent;$('pin1').value=$('pin2').value=v;checkRules();gsay(`Using ${v}. Remember it!`,'ok')}
+  if(b.id==='gMe'){const m=store.get(ME,null);if(!m)return;gsay('Opening…');
+    try{const {room}=await api('get',{rid:m.rid});if(!room.drawn||!room.people.find(x=>x.id===m.pid))throw new Error();G={step:'pin',rid:m.rid,room};enterAs(m.pid)}
+    catch(x){store.set(ME,null);renderG();gsay('That room changed. Enter the room code again.','err')}}
+});
+
+/* ---------- organizer (right card) ---------- */
+let keys=store.get(KEYS,[]),rooms={},cur=null,loading=true;
+if(!Array.isArray(keys))keys=[];
+const keyOf=rid=>keys.find(k=>k.rid===rid)?.key;
+const mine=()=>keys.filter(k=>rooms[k.rid]);
+const say=(t,err)=>{const m=$('rmsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'')}};
+const saveKeys=()=>store.set(KEYS,keys);
+
+function renderChips(){
+  const list=mine();
+  $('chips').innerHTML=list.length?list.map(({rid})=>`<button type="button" class="chip${rid===cur?' on':''}" data-room="${rid}">${esc(rooms[rid].name||'Untitled')}</button>`).join('')+`<button type="button" class="chip new" data-new="">+ New room</button><button type="button" class="chip" data-open="">Open a room</button>`:'';
+}
+function renderRoom(full){
+  const R=rooms[cur],box=$('room');$('nav').hidden=!R;
+  if(loading){box.innerHTML='<div class="empty">Opening your rooms…</div>';return}
+  if(!R){box.innerHTML=`<div class="empty">Make a room for each group you swap gifts with.<div class="chips">${['Family','Friends','Barkada','Office'].map(n=>`<button type="button" class="chip" data-new="${n}">+ ${n}</button>`).join('')}<button type="button" class="chip new" data-new="">+ Other</button></div><button type="button" class="link" data-open="">Organizing from another phone? Open a room</button></div><p class="msg" id="rmsg"></p>`;return}
+  const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]);
+  if(full||!$('rName')){
+    box.innerHTML=`<input class="rname" id="rName" maxlength="40" aria-label="Room name" value="${esc(R.name)}">
+      <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div>
+      <div id="top"></div><form class="row2" id="addForm" autocomplete="off" style="margin-bottom:6px"><input id="nName" placeholder="Add a name" maxlength="30" aria-label="Name"><button type="submit">Add</button></form>
+      <div class="list" id="list"></div><div id="dr"></div><p class="tag" id="tag"></p><p class="msg" id="rmsg" style="margin:0 2px 14px"></p>`;
+  }
+  $('top').innerHTML=d?`<div class="codeBox"><span><small>Room code</small><strong>${esc(cur)}</strong></span><button type="button" id="inv">Copy invite for everyone</button></div>`:'';
+  $('addForm').hidden=d;
+  const jn=R.people.filter(p=>joined.has(p.id)).length;
+  $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id);return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
+    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${!d?'Waiting for the draw':j?'Joined, PIN set':'Not joined yet'}</div></div>
+    ${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}</div>`}).join('')
+    :'<div class="empty">No names yet. Add everyone joining this exchange.</div>';
+  $('dr').innerHTML=d?'':`<div class="drawRow"><button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button></div>`;
+  $('tag').innerHTML=d?`<b>${jn} of ${n}</b> have joined. Send the invite to your group chat. Each person logs in with their name and makes a PIN. Nobody, you included, can see the pairs.`
+    :n<3?'Add at least 3 people to draw.':'Names lock once you draw. Ready when everyone is in.';
+  $('undo').disabled=!d;
+}
+function render(full){renderChips();renderRoom(full)}
+function pick(rid){cur=rid;armOff();render(true);refresh(rid)}
+
+async function loadAll(){
+  const left=[];
+  await Promise.all(keys.map(async k=>{
+    try{const r=await api('get',{rid:k.rid,key:k.key});if(r.isAdmin){rooms[k.rid]=r.room;left.push(k)}}
+    catch(e){if(e.status!==404)left.push(k)}
+  }));
+  keys=keys.filter(k=>left.includes(k));saveKeys();
+  loading=false;cur=mine()[0]?.rid||null;render(true);
+}
+async function refresh(rid){
+  const k=keyOf(rid);if(!k)return;
+  try{const r=await api('get',{rid,key:k});rooms[rid]=r.room;if(rid===cur){const a=document.activeElement?.id;renderChips();if(!['rName','rBudget','rDate','nName'].includes(a))renderRoom(false)}}catch(e){}
+}
+async function call(action,extra,okMsg){
+  const rid=cur;
+  try{const r=await api(action,Object.assign({rid,key:keyOf(rid)},extra));if(r.room)rooms[rid]=r.room;if(rid===cur)render(true);if(okMsg)say(okMsg);return true}
+  catch(e){if(rid===cur){await refresh(rid);render(true)}say(e.message,true);return false}
+}
+async function newRoom(name){
+  try{const r=await api('create',{name:name||'New room',budget:'500'});
+    keys.push({rid:r.rid,key:r.key});saveKeys();rooms[r.rid]=r.room;pick(r.rid);
+    if(!name){$('rName').select();$('rName').focus()}else $('nName').focus()}
+  catch(e){say(e.message,true)}
+}
+const timers={};
+function later(field,val){const rid=cur;clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val})}catch(e){say(e.message,true)}},600)}
+function invite(R){
+  const bits=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange day: ${fmtDate(R.date)}`:''].filter(Boolean).join('\n');
+  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}\n2. Enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN so only you can see who you got.\n\nKeep your PIN to yourself!`;
+}
+async function copyOr(text,title,okMsg){
+  try{await navigator.clipboard.writeText(text);say(okMsg)}
+  catch(x){dlg(`<h3 id="dT">${esc(title)}</h3><p>Copy this text.</p><textarea id="cpT" readonly>${esc(text)}</textarea><button type="button" class="solid wide" id="dDone">Done</button>`,'cpT');$('cpT').select()}
+}
+function openDlg(){
+  dlg(`<h3 id="dT">Open a room you organize</h3><p>Paste the organizer key you saved from the other phone.</p><form id="fKey" autocomplete="off"><input id="keyIn" class="caps" placeholder="Organizer key" aria-label="Organizer key" spellcheck="false" style="margin-bottom:12px"><button type="submit" class="solid wide">Open room</button></form><p class="msg" id="km"></p>`,'keyIn');
+}
+
+let arm={};
+function armOff(){Object.values(arm).forEach(clearTimeout);arm={};$('del').classList.remove('warn');$('delTx').textContent='Delete room';$('undo').classList.remove('warn');$('undoTx').textContent='Undo draw'}
+function confirmTap(k,btn,label,fn){if(!arm[k]){btn.classList.add('warn');const el=btn.querySelector('span')||btn;const prev=el.textContent;el.textContent=label;arm[k]=setTimeout(()=>{btn.classList.remove('warn');el.textContent=prev;delete arm[k]},4000);return}clearTimeout(arm[k]);delete arm[k];btn.classList.remove('warn');fn()}
+
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.new!==undefined)newRoom('');else if(b.dataset.open!==undefined)openDlg();else pick(b.dataset.room)});
+$('room').addEventListener('click',async e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.new!==undefined){newRoom(b.dataset.new);return}
+  if(b.dataset.open!==undefined){openDlg();return}
+  const R=rooms[cur];
+  if(b.id==='draw'){b.disabled=true;b.textContent='Drawing…';call('draw',{},`Names drawn for ${R.people.length} people. Copy the invite and send it to your group.`);return}
+  if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
+  if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
+  if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name}'s PIN was reset. They can log in and make a new one.`))}
+});
+$('room').addEventListener('submit',async e=>{
+  if(e.target.id!=='addForm')return;e.preventDefault();
+  const R=rooms[cur],name=$('nName').value.trim().replace(/\s+/g,' ');if(!name||R.drawn)return;
+  if(R.people.some(p=>norm(p.name)===norm(name))){say(`${name} is already in.`,true);return}
+  let id;do id=mk(5);while(R.people.some(p=>p.id===id));
+  $('nName').value='';
+  if(await call('update',{people:R.people.concat({id,name})},`Added ${name}.`))$('nName').focus();
+});
+$('room').addEventListener('input',e=>{
+  const R=rooms[cur];if(!R)return;const t=e.target;
+  if(t.id==='rName'){R.name=t.value;renderChips();later('name',t.value)}
+  if(t.id==='rBudget'){t.value=t.value.replace(/\D/g,'');R.budget=t.value;later('budget',t.value)}
+  if(t.id==='rDate'){R.date=t.value;later('date',t.value)}
+});
+$('undo').addEventListener('click',()=>{if(rooms[cur]?.drawn)confirmTap('undo',$('undo'),'Tap again to undo',()=>call('undo',{},'Draw undone. Everyone will need to log in again after the next draw.'))});
+$('del').addEventListener('click',()=>{if(!rooms[cur])return;confirmTap('del',$('del'),'Tap again to delete',async()=>{
+  const rid=cur,name=rooms[rid].name;
+  try{await api('delete',{rid,key:keyOf(rid)});delete rooms[rid];keys=keys.filter(k=>k.rid!==rid);saveKeys();cur=mine()[0]?.rid||null;render(true);say(`Deleted ${name}.`)}
+  catch(x){say(x.message,true)}})});
+$('keyBtn').addEventListener('click',()=>{if(!cur)return;const R=rooms[cur];
+  dlg(`<h3 id="dT">Organizer key for ${esc(R.name)}</h3><p>Save this somewhere private. It lets you manage this room from another phone or if this browser forgets it. Don't send it to the group.</p><div class="big" style="font-size:22px;letter-spacing:.08em;word-break:break-all">${esc(cur+'-'+keyOf(cur))}</div><button type="button" class="solid wide" id="kCopy">Copy organizer key</button>`,'kCopy')});
+
+/* ---------- dialog ---------- */
+const topArt=`<svg viewBox="0 0 400 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".35"><circle cx="40" cy="30" r="3"/><circle cx="90" cy="90" r="2"/><circle cx="330" cy="26" r="3"/><circle cx="360" cy="90" r="2.5"/><circle cx="300" cy="66" r="2"/><circle cx="70" cy="60" r="1.6"/></g><g class="pop" style="transform-origin:200px 66px"><rect x="160" y="48" width="80" height="60" rx="8" fill="#fff"/><rect x="152" y="34" width="96" height="22" rx="6" fill="#fff"/><rect x="193" y="34" width="14" height="74" fill="#1f9d55"/><path d="M200 34C190 14 168 16 172 28C175 36 192 35 200 34ZM200 34C210 14 232 16 228 28C225 36 208 35 200 34Z" fill="#e9b949"/></g></svg>`;
+function dlg(html,focus){$('box').innerHTML=`<div class="top">${topArt}</div><div class="in">${html}</div>`;$('dim').hidden=false;const f=$(focus);f&&f.focus()}
+function closeDlg(){$('dim').hidden=true;$('box').innerHTML=''}
+$('box').addEventListener('click',async e=>{
+  if(e.target.closest('#dDone'))closeDlg();
+  if(e.target.closest('#kCopy')){const t=cur+'-'+keyOf(cur);closeDlg();copyOr(t,'Organizer key','Organizer key copied. Keep it private.')}
+});
+$('box').addEventListener('submit',async e=>{
+  if(e.target.id!=='fKey')return;e.preventDefault();
+  const v=$('keyIn').value.toUpperCase().replace(/[^0-9A-Z]/g,''),rid=v.slice(0,6),key=v.slice(6),m=$('km');
+  if(v.length<20){m.textContent='That key looks too short. It has a room code then a long key.';m.className='msg err';return}
+  m.textContent='Opening…';m.className='msg';
+  try{const r=await api('get',{rid,key});if(!r.isAdmin)throw new Error('That organizer key does not match this room.');
+    if(!keyOf(rid))keys.push({rid,key});saveKeys();rooms[rid]=r.room;closeDlg();pick(rid);say(`Opened ${r.room.name}.`)}
+  catch(x){m.textContent=x.message;m.className='msg err'}
+});
+$('dim').addEventListener('click',e=>{if(e.target.id==='dim')closeDlg()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dim').hidden)closeDlg()});
+
+/* snow */
+{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;let h='';for(let i=0;i<46;i++)h+=`<circle cx="${(r()*400).toFixed(1)}" cy="${(r()*230).toFixed(1)}" r="${(0.8+r()*2.2).toFixed(1)}" opacity="${(.45+r()*.5).toFixed(2)}"/>`;$('flakes').innerHTML=h}
+
+/* keep "who joined" fresh while a drawn room is open */
+setInterval(()=>{if(cur&&rooms[cur]?.drawn&&!document.hidden)refresh(cur)},15000);
+
+renderG();render(true);loadAll();
+}
+</script>
+</body>
+</html>

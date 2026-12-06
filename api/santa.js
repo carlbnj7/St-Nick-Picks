@@ -1,0 +1,190 @@
+// St. Nick Picks: the one API route.
+// Everything secret (who got whom, PINs) stays on this server. The browser
+// only ever receives the public room details and, after a correct PIN, that
+// one person's own pick.
+import { Redis } from '@upstash/redis';
+import crypto from 'node:crypto';
+
+const URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL;
+const TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN;
+const redis = URL && TOKEN ? new Redis({ url: URL, token: TOKEN, automaticDeserialization: false }) : null;
+
+// In-memory stand-in so the app also runs locally without a database.
+const mem = new Map();
+const hmap = k => { if (!mem.has(k)) mem.set(k, new Map()); return mem.get(k); };
+const db = {
+  get: async k => (redis ? redis.get(k) : mem.get(k) ?? null),
+  set: async (k, v) => (redis ? redis.set(k, v) : mem.set(k, v)),
+  del: async (...k) => (redis ? redis.del(...k) : k.forEach(x => mem.delete(x))),
+  hget: async (k, f) => (redis ? redis.hget(k, f) : hmap(k).get(f) ?? null),
+  hkeys: async k => (redis ? redis.hkeys(k) : [...hmap(k).keys()]),
+  hdel: async (k, f) => (redis ? redis.hdel(k, f) : hmap(k).delete(f)),
+  hsetnx: async (k, f, v) => {
+    if (redis) return redis.hsetnx(k, f, v);
+    const m = hmap(k); if (m.has(f)) return 0; m.set(f, v); return 1;
+  },
+  incr: async k => {
+    if (redis) { const n = await redis.incr(k); if (n === 1) await redis.expire(k, LOCK_SECONDS); return n; }
+    const n = Number(mem.get(k) || 0) + 1; mem.set(k, n); return n;
+  }
+};
+
+const LOCK_SECONDS = 15 * 60, MAX_TRIES = 5, MAX_PEOPLE = 60;
+const AB = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
+const mk = n => Array.from(crypto.randomBytes(n), b => AB[b % AB.length]).join('');
+const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
+const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+const norm = s => text(s, 60).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+const code = s => String(s ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
+const fail = (status, message) => { const e = new Error(message); e.status = status; throw e; };
+
+// Same PIN rules the page shows.
+const KEYPAD = ['2580', '0852', '1470', '0741', '3690', '0963', '1379', '9731', '7913', '3197'];
+function pinOk(p) {
+  if (!/^\d{4}$/.test(p)) return false;
+  const d = [...p].map(Number);
+  const up = d.every((x, i) => !i || x === (d[i - 1] + 1) % 10);
+  const dn = d.every((x, i) => !i || x === (d[i - 1] + 9) % 10);
+  return !/^(\d)\1{3}$/.test(p) && !up && !dn && !/^(\d\d)\1$/.test(p) && !/(\d).*\1.*\1/.test(p) && !KEYPAD.includes(p);
+}
+const hashPin = (pin, salt) => crypto.scryptSync(pin, salt, 32).toString('hex');
+
+const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, pins: r => `pins:${r}`, tries: (r, p) => `tries:${r}:${p}` };
+
+async function load(rid) {
+  const raw = await db.get(K.room(code(rid)));
+  if (!raw) fail(404, 'No room matches that code. Check it with your organizer.');
+  return typeof raw === 'string' ? JSON.parse(raw) : raw;
+}
+const save = (rid, room) => db.set(K.room(rid), JSON.stringify(room));
+const pub = (room, joined) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, joined });
+function admin(room, key) { if (!key || sha(key) !== room.admin) fail(403, 'Only the organizer can do that.'); }
+function person(room, pid) { const p = room.people.find(x => x.id === pid); if (!p) fail(404, "That name isn't in this room."); return p; }
+
+function cleanPeople(list) {
+  if (!Array.isArray(list) || list.length > MAX_PEOPLE) fail(400, `A room fits up to ${MAX_PEOPLE} people.`);
+  const seen = new Set();
+  return list.map(p => {
+    const id = code(p?.id).slice(0, 8), name = text(p?.name, 30);
+    if (!id || !name) fail(400, 'Every person needs a name.');
+    if (seen.has(norm(name)) || seen.has(id)) fail(400, `${name} is listed twice.`);
+    seen.add(norm(name)); seen.add(id);
+    return { id, name };
+  });
+}
+
+function drawPairs(ids) {
+  // Nobody draws themselves; with 4+ people, no two people draw each other.
+  for (let t = 0; t < 2000; t++) {
+    const r = ids.slice();
+    for (let i = r.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [r[i], r[j]] = [r[j], r[i]]; }
+    const m = {}; let ok = true;
+    ids.forEach((id, i) => { m[id] = r[i]; if (r[i] === id) ok = false; });
+    if (ok && ids.length > 3 && ids.some(id => m[m[id]] === id)) ok = false;
+    if (ok) return m;
+  }
+  fail(500, 'Could not draw. Try again.');
+}
+
+async function pickFor(rid, room, pid) {
+  const pairs = JSON.parse((await db.get(K.pairs(rid))) || '{}');
+  const to = room.people.find(x => x.id === pairs[pid]);
+  if (!to) fail(409, 'Your pick is missing. Ask your organizer to undo and redo the draw.');
+  return to.name;
+}
+
+async function act(b) {
+  const rid = code(b.rid);
+  switch (b.action) {
+    case 'create': {
+      let id; do id = mk(6); while (await db.get(K.room(id)));
+      const key = mk(20);
+      const room = { name: text(b.name, 40) || 'New room', budget: text(b.budget, 7).replace(/\D/g, ''), date: text(b.date, 10), people: [], drawn: false, created: Date.now(), admin: sha(key) };
+      await save(id, room);
+      return { rid: id, key, room: pub(room, []) };
+    }
+    case 'get': {
+      const room = await load(rid);
+      return { room: pub(room, await db.hkeys(K.pins(rid))), isAdmin: !!b.key && sha(b.key) === room.admin };
+    }
+    case 'update': {
+      const room = await load(rid); admin(room, b.key);
+      if (b.name !== undefined) room.name = text(b.name, 40) || 'Untitled';
+      if (b.budget !== undefined) room.budget = text(b.budget, 7).replace(/\D/g, '');
+      if (b.date !== undefined) room.date = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : '';
+      if (b.people !== undefined) { if (room.drawn) fail(409, 'Undo the draw before changing names.'); room.people = cleanPeople(b.people); }
+      await save(rid, room);
+      return { room: pub(room, await db.hkeys(K.pins(rid))) };
+    }
+    case 'draw': {
+      const room = await load(rid); admin(room, b.key);
+      if (room.drawn) fail(409, 'Names are already drawn.');
+      if (room.people.length < 3) fail(400, 'Add at least 3 people to draw.');
+      await db.del(K.pins(rid));
+      await db.set(K.pairs(rid), JSON.stringify(drawPairs(room.people.map(p => p.id))));
+      room.drawn = true; await save(rid, room);
+      return { room: pub(room, []) };
+    }
+    case 'undo': {
+      const room = await load(rid); admin(room, b.key);
+      await db.del(K.pairs(rid), K.pins(rid));
+      room.drawn = false; await save(rid, room);
+      return { room: pub(room, []) };
+    }
+    case 'reset': {
+      const room = await load(rid); admin(room, b.key); const p = person(room, b.pid);
+      await db.hdel(K.pins(rid), p.id); await db.del(K.tries(rid, p.id));
+      return { room: pub(room, await db.hkeys(K.pins(rid))) };
+    }
+    case 'delete': {
+      const room = await load(rid); admin(room, b.key);
+      await db.del(K.room(rid), K.pairs(rid), K.pins(rid));
+      return { ok: true };
+    }
+    case 'status': {
+      const room = await load(rid); const p = person(room, b.pid);
+      if (!room.drawn) fail(409, "Names haven't been drawn yet. Check back soon!");
+      return { hasPin: !!(await db.hget(K.pins(rid), p.id)) };
+    }
+    case 'setpin': {
+      const room = await load(rid); const p = person(room, b.pid);
+      if (!room.drawn) fail(409, "Names haven't been drawn yet.");
+      const pin = String(b.pin ?? '');
+      if (!pinOk(pin)) fail(400, 'That PIN is too easy to guess. Pick one that passes every rule.');
+      const salt = mk(16);
+      const won = await db.hsetnx(K.pins(rid), p.id, `${salt}:${hashPin(pin, salt)}`);
+      if (!won) fail(409, 'Someone already set a PIN for this name. If it was not you, tell your organizer.');
+      return { to: await pickFor(rid, room, p.id) };
+    }
+    case 'login': {
+      const room = await load(rid); const p = person(room, b.pid);
+      const tk = K.tries(rid, p.id);
+      if (Number((await db.get(tk)) || 0) >= MAX_TRIES) fail(429, 'Too many wrong PINs. Wait 15 minutes, or ask your organizer to reset your PIN.');
+      const stored = await db.hget(K.pins(rid), p.id);
+      if (!stored) fail(409, 'No PIN yet. Create one first.');
+      const [salt, hash] = String(stored).split(':');
+      const given = Buffer.from(hashPin(String(b.pin ?? ''), salt), 'hex'), want = Buffer.from(hash, 'hex');
+      if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
+        const n = await db.incr(tk), left = MAX_TRIES - n;
+        fail(401, left > 0 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong PINs. Wait 15 minutes, or ask your organizer to reset your PIN.');
+      }
+      await db.del(tk);
+      return { to: await pickFor(rid, room, p.id) };
+    }
+    default: fail(400, 'Unknown action.');
+  }
+}
+
+export default async function handler(req, res) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Use POST.' });
+  if (!redis && process.env.VERCEL) return res.status(500).json({ error: 'The database is not connected yet. Add Upstash Redis to this Vercel project, then redeploy.' });
+  let body = req.body;
+  if (typeof body === 'string') { try { body = JSON.parse(body); } catch { body = {}; } }
+  try {
+    res.status(200).json(await act(body || {}));
+  } catch (e) {
+    if (!e.status) console.error(e);
+    res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong. Try again.' });
+  }
+}
