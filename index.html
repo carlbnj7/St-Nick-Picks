@@ -178,6 +178,63 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
 @media(max-width:380px){.board{grid-template-columns:minmax(0,1fr)}}
 
 @media(max-width:460px){.nav button span{display:none}.nav button{padding:0 18px}.grid2{grid-template-columns:minmax(0,1fr)}.p{flex-wrap:wrap}.p .sb{margin-left:62px}}
+
+/* ---- polish ---- */
+.foot{text-align:center;color:var(--mute);font-size:13px;padding:0 16px 28px}
+.toast{position:fixed;left:50%;bottom:max(20px,env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;width:min(460px,calc(100% - 32px));background:var(--ink);color:var(--card);border-radius:18px;padding:13px 18px;font-size:14px;box-shadow:0 14px 40px rgba(40,6,12,.3);animation:up .25s ease-out}
+.toast.err{background:var(--red);color:#fff}
+@keyframes up{from{transform:translate(-50%,12px);opacity:0}to{transform:translate(-50%,0);opacity:1}}
+.steps{display:flex;gap:6px;list-style:none;padding:0;margin:0 0 18px;font-size:12px;color:var(--mute)}
+.steps li{flex:1;display:grid;gap:6px;line-height:1.2}
+.steps li::before{content:"";height:5px;border-radius:5px;background:var(--line)}
+.steps li.done::before,.steps li.on::before{background:var(--red)}
+.steps li.on{color:var(--ink);font-weight:600}
+.pill.hot{background:var(--red);border-color:var(--red);color:#fff}
+.ahead{margin-bottom:6px}
+.ahead h2{margin:0}
+.ahead .sm{margin:2px 0 12px}
+.stepper{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:4px 0 16px}
+.stepper .st{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:18px;background:var(--soft);border:1.5px solid var(--line);color:var(--mute)}
+.stepper .st b{display:block;font-size:14px;color:var(--ink);line-height:1.25}
+.stepper .st small{display:block;font-size:12px;line-height:1.3}
+.stepper .num{width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:700;font-size:13px;background:var(--card);border:1.5px solid var(--line);color:var(--mute)}
+.stepper .st.on{border-color:var(--red);background:var(--card)}
+.stepper .st.on .num{background:var(--red);border-color:var(--red);color:#fff}
+.stepper .st.done .num{background:var(--green);border-color:var(--green);color:#fff}
+.panel{background:var(--soft);border:1.5px solid var(--line);border-radius:22px;padding:14px 14px 4px;margin-bottom:12px}
+.panel h3,.rhead h3{font:600 14px Poppins,sans-serif;margin:0 0 8px;color:var(--mute)}
+.panel .rname{background:var(--card)}
+.panel .grid2 input{background:var(--card)}
+.rhead{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.rhead h3{margin:0}
+.bar2{margin-bottom:10px}
+.bl{display:flex;justify-content:space-between;font-size:13px;color:var(--mute);margin-bottom:4px}
+.bl b{color:var(--ink);font-weight:600}
+.track{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.track i{display:block;height:100%;background:var(--green);border-radius:8px;transition:width .4s}
+#addForm{margin:14px 0 4px}
+.hint{font-size:13px;color:var(--mute);margin:8px 4px 14px;text-align:center}
+.fair{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--green) 12%,var(--card));border:1.5px solid color-mix(in srgb,var(--green) 35%,transparent);border-radius:20px;padding:14px 16px;margin-bottom:14px}
+.fair .ok{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
+.fair b{display:block;font-size:15px}
+.fair span{font-size:13px;color:var(--mute)}
+.codeBox{margin:0 0 12px}
+@media(max-width:600px){
+  .bar{gap:8px}.brand{font-size:17px}.brand span{width:34px;height:34px}
+  .tabs button{padding:0 12px;min-height:38px;font-size:13px}
+  .tabs{width:100%}.tabs button{flex:1}
+  .stepper .st{flex-direction:column;text-align:center;gap:4px;padding:8px 4px}
+  .stepper .st b{font-size:12px}
+  .stepper .st small{font-size:11px}
+  .steps{font-size:11px}
+}
+@media(min-width:900px){
+  body.joinview:not(.inroom) .stage,body.joinview:not(.inroom) .bar{max-width:980px}
+  body.joinview:not(.inroom) .hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:540px}
+  body.joinview:not(.inroom) .hero .art,body.joinview:not(.inroom) .hero.compact .art{aspect-ratio:auto;min-height:100%}
+  body.joinview:not(.inroom) .hb{padding:40px 40px 36px;align-self:center}
+  .rcols{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
+}
 </style>
 </head>
 <body>
@@ -264,12 +321,7 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
   </section>
 
   <section class="card app" id="app">
-    <div class="hi">
-      <p>Hello, <b>organizer</b></p>
-      <span class="ava0" aria-hidden="true"><svg width="30" height="30" viewBox="0 0 30 30"><path d="M8 26L9 11Q12 6 15 2Q18 6 21 11L22 26Z" fill="#d7192d"/><path d="M15 3V26" stroke="#e9b949" stroke-width="2.5"/><path d="M15 8V13M12.5 10.5H17.5" stroke="#fff" stroke-width="1.5"/><rect x="7" y="21" width="16" height="5" rx="2.5" fill="#e9b949"/></svg></span>
-    </div>
-    <p class="sm">Make a room, add the names, share the code, then draw.</p>
-    <h2>Your rooms</h2>
+    <div class="ahead"><h2>Your rooms</h2><p class="sm">One room for each group you swap gifts with.</p></div>
     <div class="chips" id="chips"></div>
     <div id="room"><div class="empty">Opening your rooms…</div></div>
     <nav class="nav" id="nav" hidden>
@@ -280,6 +332,8 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
   </section>
 </main>
 
+<footer class="foot">St. Nick Picks · The pairs stay secret, even from the organizer.</footer>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div class="dim" id="dim" hidden><div class="box" role="dialog" aria-modal="true" aria-labelledby="dT" id="box"></div></div>
 
 <script>
@@ -323,7 +377,10 @@ function suggest(){for(;;){let p;if(rnd(2)){const a=rnd(10),b=rnd(10);if(a===b)c
 let G={step:'room'},pollG=0;
 const sess={get(){try{return JSON.parse(sessionStorage.getItem('snd-sess'))}catch(e){return null}},set(v){try{v?sessionStorage.setItem('snd-sess',JSON.stringify(v)):sessionStorage.removeItem('snd-sess')}catch(e){}}};
 const WISH_PH='e.g.\nWarm socks, size M\nAny dark chocolate\nA paperback mystery';
-const heroMeta=R=>`<div class="meta">${peso(R.budget)?`<span class="pill">Budget ${esc(peso(R.budget))}</span>`:''}${R.date?`<span class="pill">${esc(fmtDate(R.date))}</span>`:''}<span class="pill">${(R.joined||[]).length} of ${R.people.length} joined</span></div>`;
+const heroMeta=R=>`<div class="meta">${peso(R.budget)?`<span class="pill">Budget ${esc(peso(R.budget))}</span>`:''}${R.date?`<span class="pill">${esc(fmtDate(R.date))}</span>`:''}${daysLeft(R.date)?`<span class="pill hot">${daysLeft(R.date)}</span>`:''}<span class="pill">${(R.joined||[]).length} of ${R.people.length} joined</span></div>`;
+const STEPS=['Room code','Your name','PIN','Wish list'];
+const stepsHtml=i=>`<ol class="steps" aria-label="Step ${i+1} of 4">${STEPS.map((s,k)=>`<li class="${k<i?'done':k===i?'on':''}">${s}</li>`).join('')}</ol>`;
+function daysLeft(s){if(!s)return '';const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(y,m-1,d)-t)/864e5);return n>1?`${n} days to go`:n===1?'Tomorrow!':n===0?'Today!':''}
 const wishLines=t=>String(t||'').split('\n').filter(Boolean);
 const wishHtml=t=>`<ul class="wl">${wishLines(t).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
 function renderG(){
@@ -332,26 +389,26 @@ function renderG(){
   document.body.classList.toggle('inroom',G.step==='lobby');
   if(G.step==='room'){
     const m=store.get(ME,null);
-    H.innerHTML=`<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
+    H.innerHTML=`${stepsHtml(0)}<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
       ${m?`<button type="button" class="link" id="gMe">Continue as ${esc(m.name)} in ${esc(m.room)}</button>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
-    H.innerHTML=`<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Log in by typing your name the way your organizer wrote it.</p>
+    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Log in by typing your name the way your organizer wrote it.</p>
       <form class="row2" id="fName" autocomplete="off"><input id="gName" placeholder="Your name" maxlength="30" aria-label="Your name"><button class="solid" type="submit">Next</button></form>
       <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='create'){
-    H.innerHTML=`<h1>Hi ${esc(p.name)}!</h1><p class="lead">Create a 4-digit PIN. You'll use it to enter the room and see your person, so nobody else can peek.</p>
+    H.innerHTML=`${stepsHtml(2)}<h1>Hi ${esc(p.name)}!</h1><p class="lead">Create a 4-digit PIN. You'll use it to enter the room and see your person, so nobody else can peek.</p>
       <form id="fCreate" autocomplete="off"><div class="pins"><label>New PIN<input id="pin1" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label><label>Type it again<input id="pin2" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label></div>
       <ul class="rules">${RULES.map(r=>`<li data-r="${r[0]}">${r[1]}</li>`).join('')}</ul>
       <div class="sug"><span>Need an idea? <b id="sugV">${suggest()}</b></span><span class="row2"><button type="button" class="sb" id="sugNew">Another</button><button type="button" class="sb" id="sugUse">Use this</button></span></div>
       <button class="solid wide" type="submit" id="saveP">Save PIN</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='pin'){
-    H.innerHTML=`<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to go into the room.</p>
+    H.innerHTML=`${stepsHtml(2)}<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to go into the room.</p>
       <form class="row2" id="fPin" autocomplete="off"><input id="pinIn" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN"><button class="solid" type="submit">Enter room</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status">Forgot it? Your organizer can reset your PIN.</p>`;
   }else if(G.step==='wish'){
-    H.innerHTML=`<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
+    H.innerHTML=`${stepsHtml(3)}<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
       <form id="fWish"><textarea id="wishIn" maxlength="300" placeholder="${esc(WISH_PH)}" aria-label="Your wish list">${esc(G.wish||'')}</textarea>
       <button class="solid wide" type="submit">Save and enter the room</button></form>
       <button type="button" class="link" id="skipWish">Skip for now</button><p class="msg" id="gm" role="status"></p>`;
@@ -467,7 +524,8 @@ let keys=store.get(KEYS,[]),rooms={},cur=null,loading=true;
 if(!Array.isArray(keys))keys=[];
 const keyOf=rid=>keys.find(k=>k.rid===rid)?.key;
 const mine=()=>keys.filter(k=>rooms[k.rid]);
-const say=(t,err)=>{const m=$('rmsg');if(m){m.textContent=t;m.className='msg'+(err?' err':'')}};
+let toastT=0;
+const say=(t,err)=>{const m=$('toast');m.textContent=t;m.className='toast'+(err?' err':'');m.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{m.hidden=true},err?6000:4000)};
 const saveKeys=()=>store.set(KEYS,keys);
 
 function renderChips(){
@@ -479,22 +537,31 @@ function renderRoom(full){
   if(loading){box.innerHTML='<div class="empty">Opening your rooms…</div>';return}
   if(!R){box.innerHTML=`<div class="empty">Make a room for each group you swap gifts with.<div class="chips">${['Family','Friends','Barkada','Office'].map(n=>`<button type="button" class="chip" data-new="${n}">+ ${n}</button>`).join('')}<button type="button" class="chip new" data-new="">+ Other</button></div><button type="button" class="link" data-open="">Organizing from another phone? Open a room</button></div><p class="msg" id="rmsg"></p>`;return}
   const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]);
+  const jn=R.people.filter(p=>joined.has(p.id)).length,wn=R.people.filter(p=>(R.wishes||{})[p.id]).length;
   if(full||!$('rName')){
-    box.innerHTML=`<div class="rcols"><div class="rleft"><input class="rname" id="rName" maxlength="40" aria-label="Room name" value="${esc(R.name)}">
-      <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div>
-      <div id="top"></div><form class="row2" id="addForm" autocomplete="off" style="margin-bottom:12px"><input id="nName" placeholder="Add a name" maxlength="30" aria-label="Name"><button type="submit">Add</button></form>
-      <div id="dr"></div><p class="tag" id="tag"></p><p class="msg" id="rmsg" style="margin:0 2px 14px"></p></div><div class="rright"><div class="list" id="list"></div></div></div>`;
+    box.innerHTML=`<div class="stepper" id="stp"></div><div class="rcols"><div class="rleft">
+      <section class="panel"><h3>Room details</h3><input class="rname" id="rName" maxlength="40" aria-label="Room name" value="${esc(R.name)}">
+      <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div></section>
+      <div id="top"></div><div id="dr"></div></div>
+      <div class="rright"><div class="rhead"><h3>People</h3><span class="pill" id="cnt"></span></div><div id="prog"></div>
+      <form class="row2" id="addForm" autocomplete="off"><input id="nName" placeholder="Add a name" maxlength="30" aria-label="Name"><button type="submit">Add</button></form>
+      <div class="list" id="list"></div></div></div>`;
   }
+  const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Share the code',jn>0,`${jn} of ${n} joined`],['Draw names',d,d?'Fair draw done':'When you\'re ready']];
+  const curStep=steps.findIndex(s=>!s[1]);
+  $('stp').innerHTML=steps.map((s,i)=>`<div class="st${s[1]?' done':i===curStep?' on':''}"><span class="num">${s[1]?'<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':i+1}</span><span><b>${s[0]}</b><small>${esc(s[2])}</small></span></div>`).join('');
+  $('cnt').textContent=n;
+  const bar=(l,v)=>`<div class="bar2"><div class="bl"><span>${l}</span><b>${v} of ${n}</b></div><div class="track"><i style="width:${n?Math.round(v/n*100):0}%"></i></div></div>`;
+  $('prog').innerHTML=n?bar('Joined',jn)+bar('Wish lists',wn):'';
   $('top').innerHTML=`<div class="codeBox"><span><small>Room code</small><strong>${esc(cur)}</strong></span><button type="button" id="inv">Copy invite for everyone</button></div>`;
   $('addForm').hidden=d;
-  const jn=R.people.filter(p=>joined.has(p.id)).length;
-  $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id);return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${j?((R.wishes||{})[p.id]?'Joined, wish list added':'Joined, no wish list yet'):'Not joined yet'}</div></div>
+  $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
+    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):'Not joined yet'}</div></div>
     ${j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
-    :'<div class="empty">No names yet. Add everyone joining this exchange.</div>';
-  $('dr').innerHTML=d?'':`<div class="drawRow"><button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button></div>`;
-  $('tag').innerHTML=d?`Names are drawn! <b>${jn} of ${n}</b> have made a PIN. Everyone enters their PIN to see their person. Nobody, you included, can see the pairs.`
-    :`<b>${jn} of ${n}</b> have joined. Share the room code: people can join and make their PIN now, then you press Draw.${n<3?' Add at least 3 people to draw.':''}`;
+    :'<div class="empty">No names yet. Type the first name above.</div>';
+  $('dr').innerHTML=d
+    ?`<div class="fair"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
+    :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
   $('undo').disabled=!d;
 }
 function render(full){renderChips();renderRoom(full)}
@@ -602,7 +669,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dim').hidden)cl
 setInterval(()=>{if(cur&&!document.hidden)refresh(cur)},15000);
 
 /* two screens: Join (default, what invites open) and Organize */
-function view(v){const org=v==='org';$('stage').className='stage '+(org?'org':'join');document.body.classList.toggle('orgview',org);$('tJoin').classList.toggle('on',!org);$('tOrg').classList.toggle('on',org);$('tJoin').setAttribute('aria-pressed',!org);$('tOrg').setAttribute('aria-pressed',org);store.set('snd-view',v);if(history.replaceState)history.replaceState(null,'',org?'#organize':location.pathname)}
+function view(v){const org=v==='org';$('stage').className='stage '+(org?'org':'join');document.body.classList.toggle('orgview',org);document.body.classList.toggle('joinview',!org);$('tJoin').classList.toggle('on',!org);$('tOrg').classList.toggle('on',org);$('tJoin').setAttribute('aria-pressed',!org);$('tOrg').setAttribute('aria-pressed',org);store.set('snd-view',v);if(history.replaceState)history.replaceState(null,'',org?'#organize':location.pathname)}
 $('tJoin').addEventListener('click',()=>view('join'));
 $('tOrg').addEventListener('click',()=>view('org'));
 window.addEventListener('hashchange',()=>{if(location.hash==='#join')view('join');if(location.hash==='#organize')view('org')});
