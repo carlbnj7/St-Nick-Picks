@@ -435,6 +435,42 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .pick.drawing small{display:block;font-size:13px;opacity:.9;margin-bottom:6px}
 .pick.drawing .big{color:#fff;margin:0;min-height:1.2em}
 @media(prefers-reduced-motion:reduce){.hatBig svg{animation:none}}
+/* the big reveal */
+.pick .snd{position:absolute;top:10px;right:10px;z-index:2;width:36px;height:36px;min-height:0;padding:0;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;display:grid;place-items:center;box-shadow:none}
+.pick .snd[aria-pressed=false]{opacity:.65}
+.pick.sealed .hatN{display:block;margin-top:6px;font-size:13px;font-weight:600;opacity:.9}
+.pick.reel{display:block;text-align:center;position:relative;overflow:hidden;padding:24px 18px 20px}
+.pick.reel>:not(.rays){position:relative;z-index:1}
+.rcap{display:block;font-size:13px;font-weight:600;letter-spacing:.03em;opacity:.92;margin-bottom:10px;min-height:1.3em}
+.rwin{position:relative;overflow:hidden;border-radius:18px;padding:10px 14px;background:rgba(70,0,10,.3);box-shadow:inset 0 3px 12px rgba(0,0,0,.3),0 0 0 2px rgba(233,185,73,.75);transition:box-shadow .3s,background .3s}
+.rwin::before,.rwin::after{content:"";position:absolute;left:0;right:0;height:32%;z-index:1;pointer-events:none}
+.rwin::before{top:0;background:linear-gradient(rgba(110,0,14,.6),transparent)}
+.rwin::after{bottom:0;background:linear-gradient(transparent,rgba(110,0,14,.6))}
+.pick.reel .big{color:#fff;margin:0;font-size:clamp(28px,8.5vw,42px);min-height:1.2em}
+.rbulbs{display:flex;justify-content:center;gap:10px;margin-top:14px}
+.rbulbs i{width:7px;height:7px;border-radius:50%;background:#f4cf6a;box-shadow:0 0 8px #f4cf6a;animation:bulb .5s steps(1) infinite}
+.rbulbs i:nth-child(odd){animation-delay:.25s}
+@keyframes bulb{50%{opacity:.25;box-shadow:none}}
+.pick.reel.near .rwin{box-shadow:inset 0 3px 12px rgba(0,0,0,.3),0 0 0 2px #f4cf6a,0 0 24px rgba(244,207,106,.6)}
+.pick.reel.near .rbulbs i{animation-duration:.22s}
+.pick.reel.hold .rwin{animation:hush .48s ease-in-out}
+@keyframes hush{50%{transform:scale(.95)}}
+.pick.reel.landed .rwin{background:rgba(255,255,255,.12);box-shadow:0 0 0 3px #f4cf6a,0 0 44px rgba(244,207,106,.9)}
+.pick.reel.landed .rwin::before,.pick.reel.landed .rwin::after{opacity:0}
+.pick.reel.landed .rbulbs i{animation:none;opacity:1}
+.pick.reel .big.land{animation:land .75s cubic-bezier(.2,1.5,.35,1) both;text-shadow:0 0 24px rgba(255,236,170,.95)}
+@keyframes land{0%{transform:scale(.4);opacity:0;filter:blur(6px)}60%{transform:scale(1.15);opacity:1;filter:blur(0)}100%{transform:none}}
+.pick .rays{position:absolute;left:50%;top:50%;width:260%;aspect-ratio:1;translate:-50% -50%;scale:.3;opacity:0;background:repeating-conic-gradient(rgba(255,240,190,.24) 0 9deg,transparent 9deg 18deg);-webkit-mask:radial-gradient(closest-side,#000 20%,transparent);mask:radial-gradient(closest-side,#000 20%,transparent);transition:opacity .5s,scale .9s cubic-bezier(.2,1.2,.3,1);animation:rspin 10s linear infinite;pointer-events:none}
+.pick.reel.landed .rays{opacity:1;scale:1}
+@keyframes rspin{to{rotate:360deg}}
+.pick.rumble .gift,.pick.stir .hatBig svg{animation:rumble .1s linear infinite}
+.pick.rumble .giftBtn,.pick.stir .hatBig{filter:drop-shadow(0 0 18px rgba(255,230,150,.95))}
+@keyframes rumble{0%{transform:none}25%{transform:translate(-3px,1px) rotate(-5deg)}50%{transform:translate(2px,-2px) rotate(4deg)}75%{transform:translate(-2px,2px) rotate(-3deg)}100%{transform:translate(3px,0) rotate(5deg)}}
+.pick.open.fresh>*{animation:rUp .6s cubic-bezier(.2,.9,.3,1) both}
+.pick.open.fresh>:nth-child(2){animation:land .7s cubic-bezier(.2,1.5,.35,1) both}
+.pick.open.fresh>:nth-child(3){animation-delay:.25s}.pick.open.fresh>:nth-child(4){animation-delay:.4s}.pick.open.fresh>:nth-child(5){animation-delay:.55s}
+@keyframes rUp{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.rays,.rbulbs i,.pick.open.fresh>*{animation:none}}
 </style>
 </head>
 <body>
@@ -554,6 +590,43 @@ const hat='<svg viewBox="0 0 40 26"><path d="M12 25L13 11Q17 6 20 1Q23 6 27 11L2
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const gift=(box='#fff',shade='#f1dfe2',rib='#e9b949')=>`<svg class="gift" viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="60" cy="104" rx="40" ry="5" fill="#000" opacity=".14"/><rect x="22" y="50" width="76" height="52" rx="6" fill="${box}"/><rect x="22" y="53" width="76" height="6" fill="${shade}"/><rect x="54" y="50" width="12" height="52" fill="${rib}"/><g class="lid"><rect x="16" y="34" width="88" height="20" rx="5" fill="${box}"/><rect x="54" y="34" width="12" height="20" fill="${rib}"/><path d="M60 34C50 12 28 15 33 28C36 36 52 35 60 34ZM60 34C70 12 92 15 87 28C84 36 68 35 60 34Z" fill="${rib}"/><circle cx="60" cy="33" r="5.5" fill="#d29a2a"/></g></svg>`;
+// --- The big reveal: names spin like a slot machine, slow down, then land on your pick.
+// Sound is soft, starts only after a tap, and can be turned off (remembered on this phone).
+const SND='snp-snd',REV='snp-rev';
+const sndOn=()=>localStorage.getItem(SND)!=='off';
+let AC=null;
+function tone(f,d=.05,v=.05,type='triangle',at=0){if(!sndOn())return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();const t=AC.currentTime+at,o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.setValueAtTime(f,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(v,t+.008);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+d+.03)}catch(e){}}
+const clack=(hi=0)=>tone(1150+hi*500+rnd(90),.03,.045);
+const fanfare=()=>[523,659,784,1047].forEach((f,i)=>tone(f,.5+i*.12,.055,'sine',i*.11));
+const buzz=p=>{try{navigator.vibrate&&navigator.vibrate(p)}catch(e){}};
+const sndBtn=()=>{const on=sndOn();return `<button type="button" class="snd" id="sndT" aria-pressed="${on}" aria-label="Sound ${on?'on':'off'}" title="Sound ${on?'on':'off'}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5L6 9H3v6h3l5 4z" fill="currentColor"/>${on?'<path d="M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13"/>':'<path d="M16 9l6 6M22 9l-6 6"/>'}</svg></button>`};
+const revKey=()=>G.rid+':'+G.pid;
+const revList=()=>{try{return JSON.parse(localStorage.getItem(REV)||'[]')}catch(e){return []}};
+const revSeen=()=>revList().includes(revKey());
+const revMark=()=>{const a=revList();if(!a.includes(revKey())){a.push(revKey());try{localStorage.setItem(REV,JSON.stringify(a.slice(-50)))}catch(e){}}};
+// Spins random names (never yours) until `answer` arrives, slows down, pauses, then lands on it.
+async function spinReel(card,answer,cap){
+  const pool=G.room.people.filter(x=>x.id!==G.pid).map(x=>x.name);
+  if(reduce)return await answer;
+  card.className='pick reel';card.setAttribute('aria-busy','true');
+  card.innerHTML=`<span class="rays" aria-hidden="true"></span><small class="rcap" id="rCap">${cap}</small><div class="rwin"><div class="big" id="rN">${esc(pool[0])}</div></div><div class="rbulbs" aria-hidden="true">${'<i></i>'.repeat(9)}</div>`;
+  card.scrollIntoView({block:'center',behavior:'smooth'});
+  const el=$('rN'),c=$('rCap');let last='',final,err,done=false;
+  answer.then(v=>{final=v;done=true},e=>{err=e;done=true});
+  const other=()=>{let n,k=0;do n=pool[rnd(pool.length)];while(k++<8&&(n===last||n===final));return last=n};
+  const show=(n,dt)=>{el.textContent=n;el.animate([{transform:'translateY(-55%)',opacity:.3,filter:'blur(2px)'},{transform:'none',opacity:1,filter:'blur(0)'}],{duration:Math.max(35,Math.min(dt*.6,260)),easing:'cubic-bezier(.2,.9,.3,1.15)'})};
+  const t0=Date.now();
+  while(!err&&(!done||Date.now()-t0<1300)){if(Date.now()-t0>20000){err=new Error('This is taking long. Check your internet and try again.');break}show(other(),65);clack();await sleep(65)}
+  if(err)throw err;
+  c.textContent='Slowing down…';
+  const N=11;
+  for(let i=0;i<N;i++){const dt=Math.round(70+500*Math.pow(i/(N-1),2.3));if(i===N-4){c.textContent='Here it comes…';card.classList.add('near')}show(other(),dt);clack(i/N);buzz(i>N-5?14:6);await sleep(dt)}
+  card.classList.add('hold');await sleep(480);
+  card.classList.add('landed');c.textContent="You're the Saint Nicholas for";el.textContent=final;el.classList.add('land');
+  fanfare();buzz([40,50,90]);confetti();
+  await sleep(1600);
+  return final;
+}
 function confetti(){
   if(reduce)return;const c=document.createElement('div');c.className='confetti';c.setAttribute('aria-hidden','true');
   const cols=['#d7192d','#e9b949','#1f9d55','#ffffff','#f59aa6'];
@@ -601,17 +674,17 @@ function renderG(){
   document.body.classList.toggle('inroom',G.step==='lobby');
   if(G.step==='room'){
     const mine=ids.all();
-    H.innerHTML=`${stepsHtml(0)}<h1><span class="accent">Ho-Ho-Ho!</span><br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer.</p>
+    H.innerHTML=`${stepsHtml(0)}<h1><span class="accent">Ho-Ho-Ho!</span><br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Type the room code your organizer sent you.</p>
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
       ${mine.length?`<div class="again"><small>Open your room again</small><div class="chips">${mine.map((m,i)=>`<button type="button" class="chip" data-me="${i}"><b>${esc(m.name)}</b> · ${esc(m.room)}</button>`).join('')}</div></div>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
-    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Start typing your name, then tap it in the list.</p>
+    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Type your name, then tap it.</p>
       <form id="fName" autocomplete="off"><div class="row2"><input id="gName" placeholder="Start typing your name" maxlength="30" aria-label="Your name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nameList" spellcheck="false" data-gramm="false" data-enable-grammarly="false"><button class="solid" type="submit">Next</button></div><ul id="nameList" class="sugg" role="listbox" aria-label="Matching names" hidden></ul></form>
       <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg${G.note?' err':''}" id="gm" role="status">${esc(G.note||'')}</p>`;
     G.note='';
   }else if(G.step==='confirm'){
     H.innerHTML=`${stepsHtml(1)}<h1>Are you ${esc(p.name)}?</h1><p class="lead">${esc(R.name)}</p>
-      <div class="lockCard"><span class="li">${lockSvg}</span><div><b>${esc(p.name)}'s pick will open only on this phone</b><span>Nobody else can open it after this, not even your organizer. Use the phone you'll keep using.</span></div></div>
+      <div class="lockCard"><span class="li">${lockSvg}</span><div><b>${esc(p.name)}'s pick will open only on this phone</b><span>Nobody else can open it, not even your organizer. Use your own phone.</span></div></div>
       <button class="solid wide" type="button" id="claim">Yes, I'm ${esc(p.name)}</button>
       <button type="button" class="link" data-go="name">No, that's not me</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='taken'){
@@ -619,7 +692,7 @@ function renderG(){
       <div class="lockCard warn"><span class="li">${lockSvg}</span><div><b>${esc(p.name)} was opened on another phone${G.takenAt?` on ${esc(fmtWhen(G.takenAt))}`:''}</b><span>If that was you on a different phone, open it there. If it wasn't you, tell your organizer. They can unlock your name so you can open it here.</span></div></div>
       <button class="solid wide" type="button" data-go="name">Type a different name</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='wish'){
-    H.innerHTML=`${stepsHtml(2)}<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
+    H.innerHTML=`${stepsHtml(2)}<h1>Your wish list</h1><p class="lead">What gifts would you like? Write one on each line. Your Saint Nicholas will read this to know what to get you.</p>
       <form id="fWish"><textarea id="wishIn" maxlength="300" placeholder="${esc(WISH_PH)}" aria-label="Your wish list">${esc(G.wish||'')}</textarea>
       <button class="solid wide" type="submit">Save and enter the room</button></form>
       <button type="button" class="link" id="skipWish">Skip for now</button><p class="msg" id="gm" role="status"></p>`;
@@ -648,7 +721,7 @@ function checkHtml(R){
     <ul class="ticks">${checkTicks(C,n)}${tick(G.gifts===1,G.gifts===1?'Exactly 1 Saint Nicholas is getting <b>you</b> a gift':`${G.gifts} people are getting you a gift. Tell your organizer.`,'me')}</ul>
     ${R.mode==='self'?progBar('Have drawn',(R.drawnBy||[]).length,n):''}${confBar(R,cn)}
     ${conf.has(G.pid)?'<p class="confd"><span class="cf"></span>You confirmed your pick looks right</p>'
-      :G.revealed?'<button type="button" class="solid wide" id="confirmBtn">My pick looks right</button><p class="sm2">Tap this if the name isn\'t yours. Something wrong? Tell your organizer. They can redo the draw.</p>'
+      :G.revealed?'<button type="button" class="solid wide" id="confirmBtn">My pick looks right</button><p class="sm2">Tap it if the name is not you. If something looks wrong, tell your organizer.</p>'
       :'<p class="sm2">Open your gift above, then confirm your pick looks right.</p>'}
   </section>`;
 }
@@ -657,7 +730,7 @@ const bigHat='<svg viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="60" cy="
 function selfCard(R){
   const n=R.people.length,dn=(R.drawnBy||[]).length;
   if(n<3)return '<div class="pick wait"><b>Almost ready</b><span>This room needs at least 3 names before anyone can draw.</span></div>';
-  return `<div class="pick sealed hatCard" id="hatCard"><div class="hatBig">${bigHat}</div><b>Draw your Saint Nicholas pick</b><span>You can't get your own name, and a name that's taken can't be drawn again. ${dn?`${dn} of ${n} have drawn so far.`:"You're the first to draw!"}</span><button type="button" id="drawMe">Draw a name</button></div>`;
+  return `<div class="pick sealed hatCard" id="hatCard">${sndBtn()}<div class="hatBig">${bigHat}</div><b>Pick a name from the hat!</b><span>You will never get your own name. Each name can be picked only once.</span><span class="hatN">${dn?`${dn} of ${n} have picked so far`:"You're the first one!"}</span><button type="button" id="drawMe">Draw a name</button></div>`;
 }
 function paintLobby(){
   const R=G.room;if(!R||!$('pickBox'))return;
@@ -670,8 +743,8 @@ function paintLobby(){
       ?`<div class="pick wait"><b>Ready when you are<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>You're the organizer of this room. Draw the names on the Organize screen, and your pick will appear right here. You don't have to wait for everyone to join.</span><button type="button" class="solid" id="toDraw">Go draw names</button></div>`
       :`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`)
     :!G.shown
-    ?`<div class="pick sealed"><button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking, then open your gift.</span><button type="button" id="showPick">Reveal</button></div>`
-    :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust+checkHtml(R);
+    ?`<div class="pick sealed">${sndBtn()}<button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your pick is ready!</b><span>Make sure nobody is peeking, then open your gift.</span><button type="button" id="showPick">Open my gift</button></div>`
+    :`<div class="pick open${G.fresh?' fresh':''}"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust+checkHtml(R);
   const confd=new Set(R.confirmed||[]);
   $('boardBox').innerHTML=R.people.map((x,i)=>{const me=x.id===G.pid,w=wishes[x.id];
     return `<div class="note${me?' me':''}${joined.has(x.id)?'':' off'}" style="--tilt:${(i%3-1)*.8}deg"><div class="nh"><span class="ava sm"><i style="background:${tones[i%tones.length]}">${esc(x.name.trim()[0]?.toUpperCase()||'?')}</i></span><b>${esc(x.name)}</b>${confd.has(x.id)?'<span class="cf" title="Confirmed their pick" aria-label="Confirmed their pick"></span>':''}${me?'<span class="you">You</span>':''}</div>${w?wishHtml(w):`<p>${joined.has(x.id)?'No wish list yet':"Hasn't joined yet"}</p>`}</div>`}).join('');
@@ -773,16 +846,23 @@ $('hb').addEventListener('click',async e=>{
     catch(err){if(err.status===409){G.takenAt=err.data?.at||0;go('taken');return}b.disabled=false;gsay(err.message,'err')}
   }
   if(b.id==='skipWish')go('lobby');
-  if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;G.revealed=true;paintLobby();confetti()},reduce?0:650)}
+  if(b.id==='sndT'){try{localStorage.setItem(SND,sndOn()?'off':'on')}catch(e){}b.outerHTML=sndBtn();$('sndT')?.focus();if(sndOn())tone(880,.12,.05,'sine');return}
+  if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening')||G.drawing)return;
+    // Seen it before on this phone: open quickly. First time: the full show.
+    if(reduce||revSeen()){pk.classList.add('opening');setTimeout(()=>{G.shown=true;G.revealed=true;paintLobby();confetti()},reduce?0:650);return}
+    G.drawing=true;pk.classList.add('rumble');
+    for(let i=0;i<8;i++){clack(i/8);buzz(8);await sleep(140-i*12)}
+    pk.classList.remove('rumble');pk.classList.add('opening');buzz(30);tone(330,.3,.05,'sine');await sleep(520);
+    try{await spinReel(pk,Promise.resolve(G.to),'Shuffling the names…')}catch(e){}
+    revMark();G.drawing=false;Object.assign(G,{shown:true,revealed:true,fresh:true});paintLobby();G.fresh=false}
   if(b.id==='hidePick'){G.shown=false;paintLobby()}
   if(b.id==='drawMe'){
     const me=ids.get(G.rid,G.pid),card=$('hatCard');if(!me||!card||G.drawing)return;
-    const pool=G.room.people.filter(x=>x.id!==G.pid).map(x=>x.name);G.drawing=true;
-    card.classList.add('drawing');card.innerHTML=`<small>Drawing from the hat…</small><div class="big" id="shN">${esc(pool[0])}</div>`;
-    const iv=reduce?0:setInterval(()=>{const el=$('shN');if(el)el.textContent=pool[rnd(pool.length)]},85);
-    try{const [r]=await Promise.all([api('drawme',{rid:G.rid,pid:G.pid,token:me.token}),sleep(reduce?0:1700)]);
-      clearInterval(iv);G.drawing=false;Object.assign(G,{to:r.to,drew:true,gifts:r.gifts,room:r.room,shown:true,revealed:true});paintLobby();confetti();if(rooms[G.rid])refresh(G.rid)}
-    catch(err){clearInterval(iv);G.drawing=false;if(await loadMe(true))paintLobby();gsay(err.message,'err')}
+    G.drawing=true;let res;const req=api('drawme',{rid:G.rid,pid:G.pid,token:me.token}).then(r=>(res=r).to);req.catch(()=>{});
+    if(!reduce){card.classList.add('stir');for(let i=0;i<6;i++){clack(i/6);buzz(8);await sleep(115)}}
+    try{await spinReel(card,req,'Drawing from the hat…');revMark();G.drawing=false;
+      Object.assign(G,{to:res.to,drew:true,gifts:res.gifts,room:res.room,shown:true,revealed:true,fresh:true});paintLobby();G.fresh=false;if(reduce)confetti();if(rooms[G.rid])refresh(G.rid)}
+    catch(err){G.drawing=false;if(await loadMe(true))paintLobby();gsay(err.message,'err')}
   }
   if(b.id==='confirmBtn'){const me=ids.get(G.rid,G.pid);if(!me)return;b.disabled=true;
     try{const r=await api('confirm',{rid:G.rid,pid:G.pid,token:me.token});G.room=r.room;paintLobby();if(rooms[G.rid])refresh(G.rid)}
@@ -884,19 +964,17 @@ function invite(R){
   const info=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange: ${fmtDate(R.date)}`:''].filter(Boolean).join(' · ');
   return `🎁 Secret Saint Nicholas: ${R.name}${info?'\n'+info:''}
 
-How to join:
-1. Open ${LINK}=${cur}
-2. Type your name and confirm it's you
-3. Add your wish list
-${R.mode==='org'?`
-After the draw:
-4. Open the same link to see who you got
-5. Tap "My pick looks right"`:`4. Tap "Draw a name" to get your person
-5. Tap "My pick looks right"`}
+How to play:
+1️⃣ Tap this link 👉 ${LINK}=${cur}
+2️⃣ Type your name, then tap "Yes, I'm (your name)"
+3️⃣ Write the gifts you want
+${R.mode==='org'?`4️⃣ Wait for the draw. Then tap the same link and open your gift 🎁`:`4️⃣ Tap "Draw a name" 🎩 to see who you'll give a gift to`}
+5️⃣ Tap "My pick looks right" ✅
 
-Use your own phone and open the link the same way each time. Your pick opens only on the phone you joined with. Keep it a secret! 🤫
+🤫 Keep your pick a secret!
+📱 Always use your own phone.
 
-Room code, if asked: ${cur}`;
+Room code: ${cur}`;
 }
 // Copy right inside the tap, the way that also works in Messenger, Facebook and other in-app browsers.
 function copyNow(t){
