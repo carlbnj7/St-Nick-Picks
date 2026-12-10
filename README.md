@@ -4,6 +4,7 @@ A Secret Saint Nicholas (gift exchange) web app.
 
 - The organizer makes rooms (Family, Friends, Barkada, Office…). A new room is a draft: add names (paste a whole list), set a budget in pesos and a date, then publish it.
 - Everyone opens the invite link, types their name and confirms it's them. That name then opens only on their phone.
+- **Who draws?** By default everyone draws their own name: open the link, add a wish list, tap **Draw a name**. The first person to draw makes the whole secret draw at once, so nobody gets themselves, a taken name can't come up again, and the last person is never stuck. The organizer can switch the room to **I draw for everyone** instead (before anyone draws).
 - The pairs live only on the server. Nobody, the organizer included, can see who got whom.
 - If someone changes phones, the organizer can unlock their name. The person sees how many times their name was unlocked, so nobody can peek quietly.
 - No sign-up for anyone. The organizer's rooms are remembered in their browser; the **Organizer key** button gives a backup key to open them on another phone.

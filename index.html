@@ -415,6 +415,26 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 @media(prefers-reduced-motion:reduce){.sugg{animation:none}}
 .pick.wait>span{display:block}
 .pick.wait #toDraw{display:block;margin-top:14px;background:var(--redg);color:#fff;border-color:#c4112a}
+/* who draws */
+.mode{margin:6px 0 4px}
+.mode .ml{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--soft);border:1.5px solid var(--line);border-radius:16px;padding:4px}
+.seg button{border:0;background:transparent;min-height:44px;border-radius:12px;padding:6px 10px;font-size:13px;font-weight:600;color:var(--mute);white-space:normal;line-height:1.25;box-shadow:none}
+.seg button.on{background:var(--redg);color:#fff;box-shadow:0 6px 14px -6px rgba(215,25,45,.6)}
+.seg button:disabled{cursor:default;transform:none;opacity:1}.seg button:disabled:not(.on){opacity:.45}
+.mlock{display:block;font-size:12px;color:var(--mute);margin:6px 2px 0}
+.selfInfo{display:flex;gap:14px;align-items:flex-start;background:var(--soft);border:1.5px dashed var(--line);border-radius:20px;padding:14px 16px;margin-bottom:14px;text-align:left}
+.selfInfo .si{width:44px;height:44px;border-radius:50%;background:var(--card);display:grid;place-items:center;flex:none;border:1.5px solid var(--line)}
+.selfInfo .si svg{width:30px;height:20px}
+.selfInfo b{display:block;font-size:15px;margin-bottom:2px}
+.selfInfo div>span{font-size:13px;color:var(--mute);line-height:1.5;display:block}
+.lockN{display:block;margin-top:10px;font-size:12px}
+.hatBig svg{width:96px;height:77px;display:block;margin:0 auto 8px;animation:wiggle 3.4s ease-in-out infinite;transform-origin:50% 95%}
+.pick.hatCard #drawMe{margin-top:14px;min-width:200px;font-size:16px;min-height:52px}
+.pick.drawing{padding:30px 20px}
+.pick.drawing small{display:block;font-size:13px;opacity:.9;margin-bottom:6px}
+.pick.drawing .big{color:#fff;margin:0;min-height:1.2em}
+@media(prefers-reduced-motion:reduce){.hatBig svg{animation:none}}
 </style>
 </head>
 <body>
@@ -618,25 +638,34 @@ function renderG(){
 const drawOk=C=>!!(C&&C.everyoneHasPick&&C.noSelf&&C.oneEach&&C.noSwaps);
 const tick=(ok,t,cls='')=>`<li class="${ok?'y':'n'}${cls?' '+cls:''}"><span>${t}</span></li>`;
 const checkTicks=(C,n)=>tick(C.everyoneHasPick,`Everyone has a pick (${n} of ${n})`)+tick(C.noSelf,'Nobody got their own name')+tick(C.oneEach,`${n} different picks, so everyone gets exactly 1 gift`)+(n>3?tick(C.noSwaps,'No two people got each other'):'');
+const progBar=(l,v,n)=>`<div class="bar2"><div class="bl"><span>${l}</span><b>${v} of ${n}</b></div><div class="track"><i style="width:${n?Math.round(v/n*100):0}%"></i></div></div>`;
 const confBar=(R,cn)=>`<div class="bar2"><div class="bl"><span>Confirmed by the group</span><b>${cn} of ${R.people.length}</b></div><div class="track"><i style="width:${Math.round(cn/R.people.length*100)}%"></i></div></div>`;
 // Everyone sees the same check, recomputed by the server from the saved draw. It never shows who got whom.
 function checkHtml(R){
-  if(!R.drawn||!R.check)return '';
+  if(!R.drawn||!R.check||(R.mode==='self'&&!G.drew))return '';
   const C=R.check,n=R.people.length,conf=new Set(R.confirmed||[]),cn=R.people.filter(x=>conf.has(x.id)).length,ok=drawOk(C)&&G.gifts===1;
   return `<section class="dcheck${ok?'':' bad'}" aria-label="Draw check"><div class="chHead"><h3>Draw check</h3><span class="chAll${ok?'':' bad'}">${ok?'All good':'Problem found'}</span></div>
     <ul class="ticks">${checkTicks(C,n)}${tick(G.gifts===1,G.gifts===1?'Exactly 1 Saint Nicholas is getting <b>you</b> a gift':`${G.gifts} people are getting you a gift. Tell your organizer.`,'me')}</ul>
-    ${confBar(R,cn)}
+    ${R.mode==='self'?progBar('Have drawn',(R.drawnBy||[]).length,n):''}${confBar(R,cn)}
     ${conf.has(G.pid)?'<p class="confd"><span class="cf"></span>You confirmed your pick looks right</p>'
       :G.revealed?'<button type="button" class="solid wide" id="confirmBtn">My pick looks right</button><p class="sm2">Tap this if the name isn\'t yours. Something wrong? Tell your organizer. They can redo the draw.</p>'
       :'<p class="sm2">Open your gift above, then confirm your pick looks right.</p>'}
   </section>`;
+}
+// Everyone draws their own: the hat card, before this person has drawn.
+const bigHat='<svg viewBox="0 0 120 96" aria-hidden="true"><ellipse cx="60" cy="90" rx="44" ry="5" fill="#000" opacity=".15"/><path d="M34 86L36 46Q48 26 60 6Q72 26 84 46L86 86Z" fill="#fff"/><path d="M60 8V86" stroke="#e9b949" stroke-width="9"/><path d="M60 22V40M51 31H69" stroke="#d7192d" stroke-width="4.5" stroke-linecap="round"/><rect x="30" y="72" width="60" height="16" rx="8" fill="#e9b949"/><path d="M84 80Q98 82 96 96" stroke="#e9b949" stroke-width="4" fill="none" stroke-linecap="round"/></svg>';
+function selfCard(R){
+  const n=R.people.length,dn=(R.drawnBy||[]).length;
+  if(n<3)return '<div class="pick wait"><b>Almost ready</b><span>This room needs at least 3 names before anyone can draw.</span></div>';
+  return `<div class="pick sealed hatCard" id="hatCard"><div class="hatBig">${bigHat}</div><b>Draw your Saint Nicholas pick</b><span>You can't get your own name, and a name that's taken can't be drawn again. ${dn?`${dn} of ${n} have drawn so far.`:"You're the first to draw!"}</span><button type="button" id="drawMe">Draw a name</button></div>`;
 }
 function paintLobby(){
   const R=G.room;if(!R||!$('pickBox'))return;
   $('hb').querySelector('.meta').outerHTML=heroMeta(R);
   const joined=new Set(R.joined||[]),wishes=R.wishes||{},toP=G.to&&R.people.find(x=>x.name===G.to);
   const trust=`<p class="trust">${lockSvg}<span>Only this phone can open your pick${G.at?` · linked ${esc(fmtWhen(G.at))}`:''}. ${G.unlocks?`<b>Your organizer unlocked your name ${G.unlocks===1?'once':G.unlocks+' times'}.</b>`:'Your organizer has never unlocked it.'}</span></p>`;
-  $('pickBox').innerHTML=(!R.drawn
+  if(G.drawing)return;
+  $('pickBox').innerHTML=(R.mode==='self'&&!G.drew?selfCard(R):!R.drawn
     ?(keyOf(G.rid)
       ?`<div class="pick wait"><b>Ready when you are<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>You're the organizer of this room. Draw the names on the Organize screen, and your pick will appear right here. You don't have to wait for everyone to join.</span><button type="button" class="solid" id="toDraw">Go draw names</button></div>`
       :`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`)
@@ -667,7 +696,7 @@ async function loadMe(quiet){
   const me=ids.get(G.rid,G.pid);if(!me)return false;
   try{const r=await api('me',{rid:G.rid,pid:G.pid,token:me.token});
     const keepShown=G.shown&&G.step==='lobby';
-    Object.assign(G,{room:r.room,to:r.to,gifts:r.gifts,at:r.at,unlocks:r.unlocks,shown:keepShown});
+    Object.assign(G,{room:r.room,to:r.to,drew:r.drew,gifts:r.gifts,at:r.at,unlocks:r.unlocks,shown:keepShown});
     if(G.wish===undefined||!quiet)G.wish=r.room.wishes?.[r.pid]||'';
     const p=r.room.people.find(x=>x.id===r.pid);ids.put({rid:G.rid,pid:G.pid,token:me.token,name:p.name,room:r.room.name});
     return true}
@@ -746,6 +775,15 @@ $('hb').addEventListener('click',async e=>{
   if(b.id==='skipWish')go('lobby');
   if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;G.revealed=true;paintLobby();confetti()},reduce?0:650)}
   if(b.id==='hidePick'){G.shown=false;paintLobby()}
+  if(b.id==='drawMe'){
+    const me=ids.get(G.rid,G.pid),card=$('hatCard');if(!me||!card||G.drawing)return;
+    const pool=G.room.people.filter(x=>x.id!==G.pid).map(x=>x.name);G.drawing=true;
+    card.classList.add('drawing');card.innerHTML=`<small>Drawing from the hat…</small><div class="big" id="shN">${esc(pool[0])}</div>`;
+    const iv=reduce?0:setInterval(()=>{const el=$('shN');if(el)el.textContent=pool[rnd(pool.length)]},85);
+    try{const [r]=await Promise.all([api('drawme',{rid:G.rid,pid:G.pid,token:me.token}),sleep(reduce?0:1700)]);
+      clearInterval(iv);G.drawing=false;Object.assign(G,{to:r.to,drew:true,gifts:r.gifts,room:r.room,shown:true,revealed:true});paintLobby();confetti();if(rooms[G.rid])refresh(G.rid)}
+    catch(err){clearInterval(iv);G.drawing=false;if(await loadMe(true))paintLobby();gsay(err.message,'err')}
+  }
   if(b.id==='confirmBtn'){const me=ids.get(G.rid,G.pid);if(!me)return;b.disabled=true;
     try{const r=await api('confirm',{rid:G.rid,pid:G.pid,token:me.token});G.room=r.room;paintLobby();if(rooms[G.rid])refresh(G.rid)}
     catch(err){b.disabled=false;gsay(err.message,'err')}}
@@ -754,7 +792,7 @@ $('hb').addEventListener('click',async e=>{
   if(b.dataset.me!==undefined){const m=ids.all()[+b.dataset.me];if(!m)return;gsay('Opening…');G={step:'room',rid:m.rid,pid:m.pid};if(await loadMe())go('lobby')}
 });
 /* keep the room fresh: new wishes, joins, the draw */
-setInterval(async()=>{if(G.step==='lobby'&&!document.hidden&&document.activeElement?.id!=='myWish'){if(await loadMe(true))paintLobby()}},15000);
+setInterval(async()=>{if(G.step==='lobby'&&!G.drawing&&!document.hidden&&document.activeElement?.id!=='myWish'){if(await loadMe(true))paintLobby()}},15000);
 
 /* ---------- organizer (right card) ---------- */
 let keys=store.get(KEYS,[]),rooms={},cur=null,loading=true;
@@ -773,19 +811,20 @@ function renderRoom(full){
   const R=rooms[cur],box=$('room');$('nav').hidden=!R;
   if(loading){box.innerHTML='<div class="empty">Opening your rooms…</div>';return}
   if(!R){box.innerHTML=`<div class="empty first">${gift('#d7192d','#b80e22','#e9b949')}<h3>Start your first exchange</h3><p>Make a room for each group you swap gifts with.</p><div class="chips">${['Family','Friends','Barkada','Office'].map(n=>`<button type="button" class="chip" data-new="${n}">+ ${n}</button>`).join('')}<button type="button" class="chip new" data-new="">+ Other</button></div><button type="button" class="link" data-open="">Organizing from another phone? Open a room</button></div><p class="msg" id="rmsg"></p>`;return}
-  const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]);
+  const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]),self=R.mode!=='org',dn=(R.drawnBy||[]).length;
   const jn=R.people.filter(p=>joined.has(p.id)).length,wn=R.people.filter(p=>(R.wishes||{})[p.id]).length;
   if(full||!$('rName')){
     box.innerHTML=`<div class="rbar"><span id="badge"></span><span class="saved ok" id="saved">${savedTx(R)}</span></div><div class="stepper" id="stp"></div><div class="rcols"><div class="rleft">
       <section class="panel"><h3>Room details</h3><input class="rname" id="rName" maxlength="40" aria-label="Room name" value="${esc(R.name)}">
-      <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div></section>
+      <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div><div class="mode" id="modeBox"></div></section>
       <div id="top"></div><div id="dr"></div></div>
       <div class="rright"><div class="rhead"><h3>People</h3><span class="pill" id="cnt"></span></div><div id="prog"></div>
       <form class="addBox" id="addForm" autocomplete="off"><label for="nName">Add names <small>One per line, or paste a whole list</small></label><textarea id="nName" rows="3" placeholder="Type names here, one per line" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea><div class="addRow"><span class="msg" id="addHint" aria-live="polite"></span><button type="submit" class="solid" id="addBtn">Add names</button></div></form>
       <div class="list" id="list"></div></div></div>`;
   }
   $('badge').outerHTML=`<span id="badge" class="badge ${R.draft?'draft':d?'drawn':'live'}">${R.draft?'Draft':d?'Names drawn':'Published'}</span>`;
-  const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Publish & share',!R.draft,R.draft?'Still a draft':`${jn} of ${n} joined`],['Draw names',d,d?'Fair draw done':'When you\'re ready']];
+  const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Publish & share',!R.draft,R.draft?'Still a draft':`${jn} of ${n} joined`],self?['People draw',d&&dn===n,d?`${dn} of ${n} have drawn`:'When they open the link']:['Draw names',d,d?'Fair draw done':'When you\'re ready']];
+  $('modeBox').innerHTML=`<span class="ml">Who draws?</span><div class="seg" role="group" aria-label="Who draws"><button type="button" data-mode="self" class="${self?'on':''}" aria-pressed="${self}"${d?' disabled':''}>Everyone draws their own</button><button type="button" data-mode="org" class="${self?'':'on'}" aria-pressed="${!self}"${d?' disabled':''}>I draw for everyone</button></div>${d?'<small class="mlock">Locked after the draw</small>':''}`;
   const curStep=steps.findIndex(s=>!s[1]);
   $('stp').innerHTML=steps.map((s,i)=>`<div class="st${s[1]?' done':i===curStep?' on':''}"><span class="num">${s[1]?'<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':i+1}</span><span><b>${s[0]}</b><small>${esc(s[2])}</small></span></div>`).join('');
   $('cnt').textContent=n;
@@ -796,14 +835,15 @@ function renderRoom(full){
     :`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code <span class="cpI">Copy</span></small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button>${d?'':'<button type="button" class="cbLink" id="unpub">Move back to draft</button>'}</div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet')+((R.confirmed||[]).includes(p.id)?' · confirmed':''):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
+    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet')+((R.confirmed||[]).includes(p.id)?' · confirmed':'')+(self&&d&&!(R.confirmed||[]).includes(p.id)&&(R.drawnBy||[]).includes(p.id)?' · has drawn':''):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
     ${j?`<button type="button" class="sb unl" data-reset="${esc(p.id)}" title="Let ${esc(p.name)} link a different phone">Unlock</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
     :'<div class="empty">No names yet. Type them above, one per line.</div>';
   $('list').insertAdjacentHTML('beforeend',n&&!d?'<p class="editTip">Spelled a name wrong? Tap it to fix it.</p>':'');
   $('dr').innerHTML=d
     ?(()=>{const C=R.check||{},ok=drawOk(C),conf=new Set(R.confirmed||[]),cn=R.people.filter(x=>conf.has(x.id)).length;
-      return `<div class="fair${justDrew?' pop':''}${ok?'':' bad'}"><span class="ok">${ok?'<svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':'!'}</span><div><b>${ok?'Fair draw, checked':'Problem with the draw'}</b><ul class="ticks">${checkTicks(C,n)}</ul><span>${ok?'Everyone sees this same check in their room. Nobody, you included, can see the pairs.':'Tap Undo draw below, then draw again.'}</span>${confBar(R,cn)}</div></div>`})()
+      return `<div class="fair${justDrew?' pop':''}${ok?'':' bad'}"><span class="ok">${ok?'<svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':'!'}</span><div><b>${ok?'Fair draw, checked':'Problem with the draw'}</b><ul class="ticks">${checkTicks(C,n)}</ul><span>${ok?'Everyone sees this same check in their room. Nobody, you included, can see the pairs.':'Tap Undo draw below, then draw again.'}</span>${self?progBar('Have drawn',dn,n):''}${confBar(R,cn)}${self&&ok?'<span class="lockN">Names are locked now that people are drawing. To change them, use Undo draw. Everyone would draw again.</span>':''}</div></div>`})()
     :R.draft?''
+    :self?`<div class="selfInfo"><span class="si">${hat}</span><div><b>Everyone draws their own name</b><span>When people open the link, they add a wish list and tap "Draw a name". Nobody can get their own name, and a name that's taken can't be drawn again. You don't need to press anything.</span></div></div>`
     :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
   $('undo').disabled=!d;justDrew=false;
 }
@@ -848,10 +888,11 @@ How to join:
 1. Open ${LINK}=${cur}
 2. Type your name and confirm it's you
 3. Add your wish list
-
+${R.mode==='org'?`
 After the draw:
 4. Open the same link to see who you got
-5. Tap "My pick looks right"
+5. Tap "My pick looks right"`:`4. Tap "Draw a name" to get your person
+5. Tap "My pick looks right"`}
 
 Use your own phone and open the link the same way each time. Your pick opens only on the phone you joined with. Keep it a secret! 🤫
 
@@ -887,6 +928,7 @@ $('room').addEventListener('click',async e=>{
   if(b.dataset.open!==undefined){openDlg();return}
   const R=rooms[cur];
   if(b.id==='draw'){const n=R.people.length;startShuffle(R);justDrew=true;const ok=await call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`,reduce?0:1500);clearInterval(shufT);if(ok)confetti();return}
+  if(b.dataset.mode){if(R.drawn||R.mode===b.dataset.mode)return;R.mode=b.dataset.mode;renderRoom(false);call('update',{mode:b.dataset.mode},b.dataset.mode==='self'?'Everyone will draw their own name.':"You'll draw the names for everyone.");return}
   if(b.id==='pubBtn'){b.disabled=true;if(await call('update',{draft:false},'Published! Now copy the invite and send it to your group.'))confetti();return}
   if(b.id==='unpub'){confirmTap('unpub',b,'Tap again to move back to draft',()=>call('update',{draft:true},"Moved back to draft. Your group can't open the room until you publish again."));return}
   if(b.id==='cpCode'){copyOr(cur,'Room code',`Room code ${cur} copied.`,b);return}

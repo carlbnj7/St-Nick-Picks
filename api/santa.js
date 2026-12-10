@@ -47,6 +47,11 @@ const db = {
   async hget(k, f) { if (rest) return rest.hget(k, f); if (TCP_URL) return (await tcp()).hGet(k, f) ?? null; return hmap(k).get(f) ?? null; },
   async hkeys(k) { if (rest) return rest.hkeys(k); if (TCP_URL) return (await tcp()).hKeys(k); return [...hmap(k).keys()]; },
   async hdel(k, f) { if (rest) return rest.hdel(k, f); if (TCP_URL) return (await tcp()).hDel(k, f); hmap(k).delete(f); },
+  async setnx(k, v) {
+    if (rest) return (await rest.set(k, v, { nx: true })) ? 1 : 0;
+    if (TCP_URL) return (await (await tcp()).set(k, v, { NX: true })) ? 1 : 0;
+    if (mem.has(k)) return 0; mem.set(k, v); return 1;
+  },
   async hsetnx(k, f, v) {
     if (rest) return rest.hsetnx(k, f, v);
     if (TCP_URL) return (await (await tcp()).hSetNX(k, f, v)) ? 1 : 0;
@@ -67,9 +72,10 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 
 // dev: which phone holds each name (a hash of its key, and when it was linked).
 // unl: how many times the organizer unlocked a name, shown to that person.
+// seen: who has drawn their own name (in rooms where everyone draws their own).
 // conf: who has tapped "My pick looks right" after the draw.
 // pins: only from the old PIN version, removed with the room.
-const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, conf: r => `conf:${r}`, pins: r => `pins:${r}` };
+const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, conf: r => `conf:${r}`, seen: r => `seen:${r}`, pins: r => `pins:${r}` };
 
 async function load(rid) {
   const raw = await db.get(K.room(code(rid)));
@@ -77,7 +83,11 @@ async function load(rid) {
   return typeof raw === 'string' ? JSON.parse(raw) : raw;
 }
 const save = (rid, room) => db.set(K.room(rid), JSON.stringify(room));
-const pub = (room, joined, wishes = {}) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, draft: !!room.draft, joined, wishes });
+const pub = (room, joined, wishes = {}) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, draft: !!room.draft, mode: selfDraw(room) ? 'self' : 'org', joined, wishes });
+// New rooms: everyone draws their own name. 'org': the organizer draws for everyone.
+// Who draws: 'self' (everyone draws their own name) or 'org' (the organizer draws for everyone).
+// Older rooms have no mode: they keep the organizer draw if they were already drawn.
+const selfDraw = room => room.mode ? room.mode === 'self' : !room.drawn;
 const pairsOf = async rid => JSON.parse((await db.get(K.pairs(rid))) || '{}');
 // Recheck the saved draw every time a room is opened. Only yes/no answers leave the server, never the pairs.
 function check(room, pairs) {
@@ -93,7 +103,7 @@ function check(room, pairs) {
 }
 async function full(rid, room) {
   const out = pub(room, await db.hkeys(K.dev(rid)), await db.hgetall(K.wish(rid)));
-  if (room.drawn) { out.check = check(room, await pairsOf(rid)); out.confirmed = await db.hkeys(K.conf(rid)); }
+  if (room.drawn) { out.check = check(room, await pairsOf(rid)); out.confirmed = await db.hkeys(K.conf(rid)); out.drawnBy = await db.hkeys(K.seen(rid)); }
   return out;
 }
 const isOpen = room => { if (room.draft) fail(423, "This room isn't open yet. Your organizer is still setting it up."); };
@@ -132,6 +142,14 @@ function drawPairs(ids) {
   fail(500, 'Could not draw. Try again.');
 }
 
+// Make the whole secret draw once. If two people tap Draw at the same moment, only one draw is kept.
+async function makePairs(rid, room) {
+  const ids = room.people.map(p => p.id), pairs = drawPairs(ids);
+  const fair = ids.every(id => pairs[id] && pairs[id] !== id) && new Set(Object.values(pairs)).size === ids.length;
+  if (!fair) fail(500, 'Could not draw. Try again.');
+  await db.setnx(K.pairs(rid), JSON.stringify(pairs));
+  if (!room.drawn) { room.drawn = true; await save(rid, room); }
+}
 async function pickFor(rid, room, pid) {
   const pairs = await pairsOf(rid);
   const to = room.people.find(x => x.id === pairs[pid]);
@@ -145,7 +163,7 @@ async function act(b) {
     case 'create': {
       let id; do id = mk(6); while (await db.get(K.room(id)));
       const key = mk(20);
-      const room = { name: text(b.name, 40) || 'New room', budget: text(b.budget, 7).replace(/\D/g, ''), date: text(b.date, 10), people: [], drawn: false, draft: true, created: Date.now(), admin: sha(key) };
+      const room = { name: text(b.name, 40) || 'New room', budget: text(b.budget, 7).replace(/\D/g, ''), date: text(b.date, 10), people: [], drawn: false, draft: true, mode: 'self', created: Date.now(), admin: sha(key) };
       await save(id, room);
       return { rid: id, key, room: pub(room, [], {}) };
     }
@@ -156,14 +174,20 @@ async function act(b) {
     }
     case 'update': {
       const room = await load(rid); admin(room, b.key);
+      // Someone may have just drawn while the organizer was editing.
+      if (!room.drawn && await db.get(K.pairs(rid))) room.drawn = true;
       if (b.name !== undefined) room.name = text(b.name, 40) || 'Untitled';
       if (b.budget !== undefined) room.budget = text(b.budget, 7).replace(/\D/g, '');
       if (b.date !== undefined) room.date = /^\d{4}-\d{2}-\d{2}$/.test(b.date) ? b.date : '';
       if (b.people !== undefined) {
-        if (room.drawn) fail(409, 'Undo the draw before changing names.');
+        if (room.drawn) fail(409, selfDraw(room) ? 'People have started drawing, so the names are locked. Undo the draw to change them.' : 'Undo the draw before changing names.');
         const next = cleanPeople(b.people), keep = new Set(next.map(p => p.id));
-        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.dev(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.hdel(K.unl(rid), p.id); await db.hdel(K.conf(rid), p.id); }
+        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.dev(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.hdel(K.unl(rid), p.id); await db.hdel(K.conf(rid), p.id); await db.hdel(K.seen(rid), p.id); }
         room.people = next;
+      }
+      if (b.mode !== undefined) {
+        if (room.drawn) fail(409, 'Undo the draw before changing who draws.');
+        room.mode = b.mode === 'org' ? 'org' : 'self';
       }
       if (b.draft !== undefined) {
         if (b.draft && room.drawn) fail(409, 'Undo the draw before moving the room back to draft.');
@@ -178,17 +202,14 @@ async function act(b) {
       if (room.draft) fail(409, 'Publish the room before you draw.');
       if (room.drawn) fail(409, 'Names are already drawn.');
       if (room.people.length < 3) fail(400, 'Add at least 3 people to draw.');
-      const ids = room.people.map(p => p.id), pairs = drawPairs(ids);
-      const fair = ids.every(id => pairs[id] && pairs[id] !== id) && new Set(Object.values(pairs)).size === ids.length;
-      if (!fair) fail(500, 'Could not draw. Try again.');
-      await db.set(K.pairs(rid), JSON.stringify(pairs));
-      room.drawn = true; await save(rid, room);
-      return { room: await full(rid, room), fair: { people: ids.length, noSelf: true, oneEach: true, noSwaps: ids.length > 3 } };
+      if (!room.mode) room.mode = 'org';
+      await makePairs(rid, room);
+      return { room: await full(rid, room) };
     }
     case 'undo': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.pairs(rid), K.conf(rid));
-      room.drawn = false; await save(rid, room);
+      await db.del(K.pairs(rid), K.conf(rid), K.seen(rid));
+      room.mode = selfDraw(room) ? 'self' : 'org'; room.drawn = false; await save(rid, room);
       return { room: await full(rid, room) };
     }
     case 'reset': {
@@ -199,7 +220,7 @@ async function act(b) {
     }
     case 'delete': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.conf(rid), K.pins(rid));
+      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.conf(rid), K.seen(rid), K.pins(rid));
       return { ok: true };
     }
     case 'claim': {
@@ -217,7 +238,20 @@ async function act(b) {
       const room = await load(rid); isOpen(room); const { p, at } = await holder(rid, room, b.pid, b.token);
       // gifts: how many people drew this person. It must be exactly 1.
       const gifts = room.drawn ? Object.values(await pairsOf(rid)).filter(x => x === p.id).length : null;
-      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), to: room.drawn ? await pickFor(rid, room, p.id) : null, gifts, room: await full(rid, room) };
+      // When everyone draws their own, a pick shows only after that person has drawn.
+      const drew = room.drawn && (!selfDraw(room) || !!(await db.hget(K.seen(rid), p.id)));
+      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), drew, to: drew ? await pickFor(rid, room, p.id) : null, gifts, room: await full(rid, room) };
+    }
+    case 'drawme': {
+      // Draw your own name. The first person to draw makes the whole secret draw, so every
+      // name is taken exactly once, nobody gets themselves, and the last person is never stuck.
+      const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);
+      if (!selfDraw(room)) fail(409, 'Your organizer draws the names in this room. Check back soon.');
+      if (room.people.length < 3) fail(400, 'This room needs at least 3 names before anyone can draw.');
+      if (!room.drawn) { room.mode = 'self'; await makePairs(rid, room); }
+      await db.hsetnx(K.seen(rid), p.id, String(Date.now()));
+      const gifts = Object.values(await pairsOf(rid)).filter(x => x === p.id).length;
+      return { drew: true, to: await pickFor(rid, room, p.id), gifts, room: await full(rid, room) };
     }
     case 'confirm': {
       const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);
