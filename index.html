@@ -681,7 +681,7 @@ function renderRoom(full){
       <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div></section>
       <div id="top"></div><div id="dr"></div></div>
       <div class="rright"><div class="rhead"><h3>People</h3><span class="pill" id="cnt"></span></div><div id="prog"></div>
-      <form class="addBox" id="addForm" autocomplete="off"><label for="nName">Add names <small>One per line, or paste a whole list</small></label><textarea id="nName" rows="3" placeholder="carl&#10;norraine&#10;jony" spellcheck="false"></textarea><div class="addRow"><span class="msg" id="addHint" aria-live="polite"></span><button type="submit" class="solid" id="addBtn">Add names</button></div></form>
+      <form class="addBox" id="addForm" autocomplete="off"><label for="nName">Add names <small>One per line, or paste a whole list</small></label><textarea id="nName" rows="3" placeholder="Type names here, one per line" spellcheck="false" data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false"></textarea><div class="addRow"><span class="msg" id="addHint" aria-live="polite"></span><button type="submit" class="solid" id="addBtn">Add names</button></div></form>
       <div class="list" id="list"></div></div></div>`;
   }
   $('badge').outerHTML=`<span id="badge" class="badge ${R.draft?'draft':d?'drawn':'live'}">${R.draft?'Draft':d?'Names drawn':'Published'}</span>`;
