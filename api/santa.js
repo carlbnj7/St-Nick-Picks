@@ -34,6 +34,15 @@ const live = !!(rest || TCP_URL);
 // In-memory stand-in so the app also runs locally without a database.
 const mem = new Map();
 const hmap = k => { if (!mem.has(k)) mem.set(k, new Map()); return mem.get(k); };
+// With automaticDeserialization off (so wish text like "123" stays text), Upstash returns HGETALL
+// as a flat list [field, value, field, value, ...] instead of an object. Always hand back an object.
+const asMap = r => {
+  if (!r) return {};
+  if (!Array.isArray(r)) return { ...r };
+  const pairs = [];
+  for (let i = 0; i + 1 < r.length; i += 2) pairs.push([String(r[i]), r[i + 1]]);
+  return Object.fromEntries(pairs);
+};
 const db = {
   async get(k) { if (rest) return rest.get(k); if (TCP_URL) return (await tcp()).get(k); return mem.get(k) ?? null; },
   async set(k, v, ex) {
@@ -42,7 +51,7 @@ const db = {
     mem.set(k, v);
   },
   async hset(k, f, v) { if (rest) return rest.hset(k, { [f]: v }); if (TCP_URL) return (await tcp()).hSet(k, f, v); hmap(k).set(f, v); },
-  async hgetall(k) { if (rest) return (await rest.hgetall(k)) || {}; if (TCP_URL) return (await tcp()).hGetAll(k); return Object.fromEntries(hmap(k)); },
+  async hgetall(k) { if (rest) return asMap(await rest.hgetall(k)); if (TCP_URL) return asMap(await (await tcp()).hGetAll(k)); return Object.fromEntries(hmap(k)); },
   async del(...k) { if (rest) return rest.del(...k); if (TCP_URL) return (await tcp()).del(k); k.forEach(x => mem.delete(x)); },
   async hget(k, f) { if (rest) return rest.hget(k, f); if (TCP_URL) return (await tcp()).hGet(k, f) ?? null; return hmap(k).get(f) ?? null; },
   async hkeys(k) { if (rest) return rest.hkeys(k); if (TCP_URL) return (await tcp()).hKeys(k); return [...hmap(k).keys()]; },
