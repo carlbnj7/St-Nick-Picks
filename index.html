@@ -214,6 +214,20 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
 .track{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
 .track i{display:block;height:100%;background:var(--green);border-radius:8px;transition:width .4s}
 #addForm{margin:14px 0 4px}
+.addBox{background:var(--soft);border:1.5px solid var(--line);border-radius:22px;padding:12px 12px 12px}
+.addBox label{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:600;font-size:14px;margin:0 4px 8px}
+.addBox label small{font-weight:400;font-size:12px;color:var(--mute)}
+#nName{min-height:0;margin:0 0 10px;resize:none;font:15px/1.6 Poppins,system-ui,sans-serif;background:var(--card);border-radius:16px;padding:10px 14px}
+.addRow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.addRow .msg{margin:0 4px;font-size:13px;line-height:1.35;min-height:0}
+.addRow .solid{min-height:44px;flex:none}
+.nm.edit{all:unset;cursor:text;display:inline-flex;align-items:center;gap:7px;font-weight:600;font-size:16px;line-height:1.3;overflow-wrap:anywhere;border-radius:8px;max-width:100%}
+.nm.edit svg{width:14px;height:14px;flex:none;color:var(--mute);opacity:.75;transition:opacity .2s,color .2s}
+.nm.edit:hover svg,.nm.edit:focus-visible svg{opacity:1;color:var(--red)}
+.nm.edit:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:2px}
+.nmIn{min-height:38px;font:600 16px Poppins,system-ui,sans-serif;padding:0 12px;border-radius:12px;margin:0 0 2px}
+.editTip{font-size:12px;color:var(--mute);text-align:center;margin:-4px 0 12px}
+@media(max-width:899px){.rcols{display:flex;flex-direction:column}.rleft,.rright{display:contents}#dr{order:5}}
 .hint{font-size:13px;color:var(--mute);margin:8px 4px 14px;text-align:center}
 .fair{display:flex;gap:12px;align-items:flex-start;background:color-mix(in srgb,var(--green) 12%,var(--card));border:1.5px solid color-mix(in srgb,var(--green) 35%,transparent);border-radius:20px;padding:14px 16px;margin-bottom:14px}
 .fair .ok{width:34px;height:34px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none}
@@ -670,7 +684,7 @@ function renderRoom(full){
       <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div></section>
       <div id="top"></div><div id="dr"></div></div>
       <div class="rright"><div class="rhead"><h3>People</h3><span class="pill" id="cnt"></span></div><div id="prog"></div>
-      <form class="row2" id="addForm" autocomplete="off"><input id="nName" placeholder="Add a name" maxlength="30" aria-label="Name"><button type="submit">Add</button></form>
+      <form class="addBox" id="addForm" autocomplete="off"><label for="nName">Add names <small>One per line, or paste a whole list</small></label><textarea id="nName" rows="3" placeholder="carl&#10;norraine&#10;jony" spellcheck="false"></textarea><div class="addRow"><span class="msg" id="addHint" aria-live="polite"></span><button type="submit" class="solid" id="addBtn">Add names</button></div></form>
       <div class="list" id="list"></div></div></div>`;
   }
   const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Share the code',jn>0,`${jn} of ${n} joined`],['Draw names',d,d?'Fair draw done':'When you\'re ready']];
@@ -682,9 +696,10 @@ function renderRoom(full){
   $('top').innerHTML=`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button></div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):'Not joined yet'}</div></div>
+    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):'Not joined yet'}</div></div>
     ${j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
-    :'<div class="empty">No names yet. Type the first name above.</div>';
+    :'<div class="empty">No names yet. Type them above, one per line.</div>';
+  $('list').insertAdjacentHTML('beforeend',n&&!d?'<p class="editTip">Spelled a name wrong? Tap it to fix it.</p>':'');
   $('dr').innerHTML=d
     ?`<div class="fair${justDrew?' pop':''}"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
     :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
@@ -704,7 +719,7 @@ async function loadAll(){
 }
 async function refresh(rid){
   const k=keyOf(rid);if(!k)return;
-  try{const r=await api('get',{rid,key:k});rooms[rid]=r.room;if(rid===cur){const a=document.activeElement?.id;renderChips();if(!['rName','rBudget','rDate','nName'].includes(a))renderRoom(false)}}catch(e){}
+  try{const r=await api('get',{rid,key:k});rooms[rid]=r.room;if(rid===cur){const a=document.activeElement?.id;renderChips();if(!['rName','rBudget','rDate','nName'].includes(a)&&!editing)renderRoom(false)}}catch(e){}
 }
 let justDrew=false,shufT=0;
 function startShuffle(R){const names=R.people.map(p=>p.name);$('dr').innerHTML=`<div class="shuffle" role="status">${gift('#d7192d','#b80e22')}<small>Shuffling ${names.length} names…</small><b id="shN">${esc(names[0])}</b></div>`;clearInterval(shufT);if(!reduce)shufT=setInterval(()=>{const el=$('shN');if(el)el.textContent=names[rnd(names.length)]},90)}
@@ -746,22 +761,62 @@ $('room').addEventListener('click',async e=>{
   if(b.id==='draw'){const n=R.people.length;startShuffle(R);justDrew=true;const ok=await call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`,reduce?0:1500);clearInterval(shufT);if(ok)confetti();return}
   if(b.id==='cpCode'){copyOr(cur,'Room code','Room code copied.');return}
   if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
+  if(b.dataset.edit){startEdit(b.dataset.edit);return}
   if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
   if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name}'s PIN was reset. They can log in and make a new one.`))}
 });
+/* add many names at once: one per line (commas work too) */
+const capName=s=>s===s.toLowerCase()?s.replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):s;
+const parseNames=t=>String(t||'').split(/[\n,;]+/).map(x=>x.replace(/^\s*(?:[-*•·]|\d+[.)])\s*/,'').trim().replace(/\s+/g,' ').slice(0,30)).filter(Boolean).map(capName);
+function sortNew(R,text){const have=new Set(R.people.map(p=>norm(p.name))),fresh=new Set(),add=[],skip=[];for(const x of parseNames(text)){const k=norm(x);if(have.has(k)){skip.push(`${x} (already in)`);continue}if(fresh.has(k)){skip.push(`${x} (listed twice)`);continue}fresh.add(k);add.push(x)}return {add,skip}}
+function addPreview(){
+  const t=$('nName'),R=rooms[cur];if(!t||!R)return;
+  t.rows=Math.min(10,Math.max(3,t.value.split('\n').length+1));
+  const {add,skip}=sortNew(R,t.value),h=$('addHint');
+  $('addBtn').textContent=add.length>1?`Add ${add.length} names`:add.length?'Add 1 name':'Add names';
+  h.className='msg';
+  h.textContent=skip.length?`Skipping ${skip.join(', ')}`:add.length?`${add.slice(0,5).join(', ')}${add.length>5?` +${add.length-5} more`:''}`:'';
+}
 $('room').addEventListener('submit',async e=>{
   if(e.target.id!=='addForm')return;e.preventDefault();
-  const R=rooms[cur],name=$('nName').value.trim().replace(/\s+/g,' ');if(!name||R.drawn)return;
-  if(R.people.some(p=>norm(p.name)===norm(name))){say(`${name} is already in.`,true);return}
-  let id;do id=mk(5);while(R.people.some(p=>p.id===id));
-  $('nName').value='';
-  if(await call('update',{people:R.people.concat({id,name})},`Added ${name}.`))$('nName').focus();
+  const R=rooms[cur],text=$('nName').value;if(R.drawn)return;
+  const {add,skip}=sortNew(R,text);
+  if(!add.length){say(skip.length?`Nothing new to add: ${skip.join(', ')}.`:'Type at least one name.',true);return}
+  if(R.people.length+add.length>60){say('A room fits up to 60 people.',true);return}
+  const used=new Set(R.people.map(p=>p.id));
+  const people=R.people.concat(add.map(name=>{let id;do id=mk(5);while(used.has(id));used.add(id);return {id,name}}));
+  $('addBtn').disabled=true;
+  const msg=`Added ${add.length===1?add[0]:add.length+' names'}.${skip.length?` Skipped ${skip.join(', ')}.`:''}${add.length>1?' Tap any name to fix it.':''}`;
+  if(await call('update',{people},msg))$('nName').focus();
+  else{$('nName').value=text;addPreview()}
 });
+/* fix a name: tap it, type, press Enter (Esc cancels) */
+let editing=null;
+const pen='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16v4zM14 6l4 4"/></svg>';
+function startEdit(pid){
+  const R=rooms[cur],p=R&&R.people.find(x=>x.id===pid),b=document.querySelector(`[data-edit="${pid}"]`);if(!p||!b||R.drawn)return;
+  editing=pid;const i=document.createElement('input');i.className='nmIn';i.value=p.name;i.maxLength=30;i.dataset.pid=pid;i.setAttribute('aria-label','Name');
+  b.replaceWith(i);i.focus();i.select();
+}
+async function finishEdit(i,save){
+  if(!i||editing!==i.dataset.pid)return;const pid=editing;editing=null;
+  const R=rooms[cur],p=R.people.find(x=>x.id===pid),name=i.value.trim().replace(/\s+/g,' ');
+  if(!save||!p||!name||name===p.name){renderRoom(false);return}
+  const twin=R.people.find(x=>x.id!==pid&&norm(x.name)===norm(name));if(twin){say(`${twin.name} is already in this room.`,true);renderRoom(false);return}
+  await call('update',{people:R.people.map(x=>x.id===pid?{id:x.id,name}:x)},`Changed ${p.name} to ${name}${/[.!?]$/.test(name)?'':'.'}`);
+}
+$('room').addEventListener('keydown',e=>{
+  const t=e.target;
+  if(t.id==='nName'&&e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();$('addForm').requestSubmit()}
+  if(t.classList.contains('nmIn')){if(e.key==='Enter'){e.preventDefault();finishEdit(t,true)}if(e.key==='Escape'){e.preventDefault();finishEdit(t,false)}}
+});
+$('room').addEventListener('focusout',e=>{if(e.target.classList.contains('nmIn'))finishEdit(e.target,true)});
 $('room').addEventListener('input',e=>{
   const R=rooms[cur];if(!R)return;const t=e.target;
   if(t.id==='rName'){R.name=t.value;renderChips();later('name',t.value)}
   if(t.id==='rBudget'){t.value=t.value.replace(/\D/g,'');R.budget=t.value;later('budget',t.value)}
   if(t.id==='rDate'){R.date=t.value;later('date',t.value)}
+  if(t.id==='nName')addPreview();
 });
 $('undo').addEventListener('click',()=>{if(rooms[cur]?.drawn)confirmTap('undo',$('undo'),'Tap again to undo',()=>call('undo',{},'Draw undone. Everyone keeps their PIN.'))});
 $('del').addEventListener('click',()=>{if(!rooms[cur])return;confirmTap('del',$('del'),'Tap again to delete',async()=>{
