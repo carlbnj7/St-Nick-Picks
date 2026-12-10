@@ -29,7 +29,8 @@ body{background:var(--bg);background-image:radial-gradient(var(--snow) 2px,trans
 .stage.join .app,.stage.org .hero{display:none}
 .card{background:var(--card);border-radius:34px;box-shadow:0 18px 50px rgba(160,20,40,.12);overflow:hidden}
 .art{position:relative;aspect-ratio:4/3;background:var(--red)}
-.art svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.art{overflow:hidden}
+.art svg{position:absolute;inset:-1px;width:calc(100% + 2px);height:calc(100% + 2px);display:block}
 .hb{padding:24px clamp(20px,3vw,32px) 30px}
 h1{font:700 clamp(25px,3.2vw,31px)/1.18 Poppins,sans-serif;margin:0 0 6px;letter-spacing:-.01em;overflow-wrap:anywhere}
 .lead{color:var(--mute);margin:0 0 16px}
@@ -235,17 +236,118 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
   body.joinview:not(.inroom) .hb{padding:40px 40px 36px;align-self:center}
   .rcols{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr)}
 }
+/* ---- premium layer ---- */
+:root{--glow:light-dark(rgba(215,25,45,.16),rgba(215,25,45,.3));--redg:linear-gradient(180deg,#ea2a3f,#c4112a)}
+body{background-image:radial-gradient(1000px 460px at 50% -140px,var(--glow),transparent 70%),radial-gradient(var(--snow) 2px,transparent 2.5px),radial-gradient(var(--snow) 1.5px,transparent 2px);background-size:100% 100%,46px 46px,29px 29px;background-position:0 0,0 0,13px 17px;background-repeat:no-repeat,repeat,repeat}
+.lights{height:38px;overflow:hidden;white-space:nowrap;font-size:0;margin-bottom:-18px;pointer-events:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='38'%3E%3Cpath d='M0 6Q24 24 48 6' stroke='%23596b5d' stroke-width='1.6' fill='none' opacity='.55'/%3E%3C/svg%3E") repeat-x 0 0/48px 38px}
+.lights span{display:inline-block;width:48px;height:38px;position:relative}
+.lights span::before{content:"";position:absolute;left:21px;top:13px;width:6px;height:5px;border-radius:2px;background:#4a5a4e}
+.lights span::after{content:"";position:absolute;left:19px;top:17px;width:10px;height:14px;border-radius:50% 50% 50% 50%/42% 42% 58% 58%;background:var(--c);box-shadow:0 0 12px 2px var(--c);animation:tw 2.6s ease-in-out infinite;animation-delay:var(--d)}
+.lights span:nth-child(odd)::after{transform:rotate(10deg)}.lights span:nth-child(even)::after{transform:rotate(-8deg)}
+@keyframes tw{0%,100%{opacity:1}50%{opacity:.4;box-shadow:0 0 2px 0 var(--c)}}
+.card{border:1px solid light-dark(rgba(215,25,45,.07),rgba(255,255,255,.06));box-shadow:0 2px 6px rgba(120,20,30,.05),0 34px 80px -24px rgba(160,20,40,.32)}
+.tabs{position:relative;display:grid;grid-template-columns:1fr 1fr;gap:0}
+.tabs .ind{position:absolute;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--redg);box-shadow:0 8px 18px -4px rgba(215,25,45,.5),inset 0 1px 0 rgba(255,255,255,.25);transition:transform .4s cubic-bezier(.3,1.25,.5,1)}
+body.orgview .tabs .ind{transform:translateX(100%)}
+.tabs button{position:relative;z-index:1;transition:color .25s}
+.tabs button.on{background:none;box-shadow:none;color:#fff}
+.tabs button:hover{background:none;color:var(--ink)}.tabs button.on:hover{color:#fff}
+button{transition:transform .15s,background-color .2s,box-shadow .2s,color .2s,border-color .2s}
+button:active:not(:disabled){transform:scale(.97)}
+.solid{background:var(--redg);border-color:#c4112a;box-shadow:0 10px 22px -8px rgba(215,25,45,.65),inset 0 1px 0 rgba(255,255,255,.28)}
+.solid:hover{background:linear-gradient(180deg,#f2364b,#cf1730);box-shadow:0 14px 26px -8px rgba(215,25,45,.7),inset 0 1px 0 rgba(255,255,255,.3)}
+input,textarea{transition:border-color .2s,box-shadow .2s,background-color .2s}
+input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red) 55%,var(--line));box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 14%,transparent);background:var(--card)}
+.accent{color:var(--red)}
+#flakes circle{animation:snow linear infinite}
+@keyframes snow{from{transform:translate(0,0)}to{transform:translate(var(--dx),615px)}}
+.spark{animation:spark 2.8s ease-in-out infinite}.spark.s2{animation-delay:-1s}.spark.s3{animation-delay:-1.9s}
+@keyframes spark{50%{opacity:.25}}
+.star{animation:spark 4s ease-in-out infinite}
+.empty .link{white-space:normal;line-height:1.4;margin-top:10px}
+.nose{animation:nose 2.4s ease-in-out infinite}
+@keyframes nose{50%{filter:drop-shadow(0 0 5px #ff5a6a) drop-shadow(0 0 10px #ff5a6a)}}
+.swap>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
+.swap>*:nth-child(2){animation-delay:.04s}.swap>*:nth-child(3){animation-delay:.08s}.swap>*:nth-child(4){animation-delay:.12s}.swap>*:nth-child(5){animation-delay:.16s}.swap>*:nth-child(n+6){animation-delay:.2s}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+/* PIN boxes */
+.pins{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
+.otpL>span:first-child{display:block;margin-bottom:6px}
+.otp{position:relative;display:block;max-width:300px}
+.otp .cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.otp .cells i{height:58px;border-radius:18px;border:1.5px solid var(--line);background:var(--soft);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s,background-color .2s}
+.otp .cells i.f::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--ink);animation:pop .3s cubic-bezier(.2,1.4,.4,1) both}
+.otp .cells i.on{border-color:var(--red);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 14%,transparent)}
+.otp.ok .cells i{border-color:var(--green)}.otp.ok .cells i.f::after{background:var(--green)}
+.otp input.pin{position:absolute;inset:0;margin:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px;padding:0;border:0}
+.shake{animation:shake .42s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+/* gift + reveal */
+.gift{width:110px;height:100px;display:block;margin:0 auto;overflow:visible;animation:wiggle 3.4s ease-in-out infinite;transform-origin:50% 95%}
+@keyframes wiggle{0%,70%,100%{transform:none}74%{transform:rotate(-7deg)}78%{transform:rotate(6deg)}82%{transform:rotate(-4deg)}86%{transform:rotate(2deg)}}
+.gift .lid{transition:transform .55s cubic-bezier(.3,1.4,.5,1),opacity .55s;transform-box:fill-box;transform-origin:50% 100%}
+.pick:not(.wait),.codeBox{background:radial-gradient(rgba(255,255,255,.1) 1.5px,transparent 2px) 0 0/22px 22px,linear-gradient(155deg,#e8283d,#a90c20);box-shadow:0 18px 34px -14px rgba(215,25,45,.6),inset 0 1px 0 rgba(255,255,255,.2)}
+.pick.sealed{display:block;text-align:center;padding:22px 20px 20px;position:relative;overflow:hidden}
+.pick.sealed::before{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.2) 50%,transparent 60%);transform:translateX(-120%);animation:sheen 4s ease-in-out infinite;pointer-events:none}
+@keyframes sheen{0%,55%{transform:translateX(-120%)}100%{transform:translateX(120%)}}
+.pick .giftBtn{all:unset;cursor:pointer;display:block;width:fit-content;margin:0 auto 6px;border-radius:20px}
+.pick .giftBtn:focus-visible{outline:3px solid #fff;outline-offset:4px}
+.pick.sealed b{font-size:18px}
+.pick.sealed>span{display:block}
+.pick.sealed #showPick{margin-top:14px}
+.pick.opening .lid{transform:translate(22px,-50px) rotate(28deg);opacity:0}
+.pick.opening .gift{animation:none;transform:scale(1.1);transition:transform .4s}
+.pick.open .big{text-shadow:0 4px 18px rgba(0,0,0,.18)}
+.dots i{display:inline-block;width:5px;height:5px;margin-left:4px;border-radius:50%;background:var(--red);vertical-align:middle;animation:dot 1.3s infinite}
+.dots i:nth-child(2){animation-delay:.15s}.dots i:nth-child(3){animation-delay:.3s}
+@keyframes dot{0%,60%,100%{opacity:.25;transform:none}30%{opacity:1;transform:translateY(-4px)}}
+.confetti{position:fixed;inset:0;pointer-events:none;z-index:30;overflow:hidden}
+.confetti i{position:absolute;top:-24px;border-radius:2px;animation:conf cubic-bezier(.25,.6,.45,1) forwards}
+.confetti i.r{border-radius:50%}
+@keyframes conf{to{transform:translate(var(--dx),calc(100vh + 60px)) rotate(var(--r))}}
+/* wish board */
+.board{padding-top:10px;row-gap:20px}
+.note{position:relative;transition:transform .25s,box-shadow .25s;box-shadow:0 8px 20px -6px rgba(120,60,20,.16)}
+.note::before{content:"";position:absolute;top:-9px;left:50%;width:56px;height:17px;transform:translateX(-50%) rotate(-3deg);background:light-dark(rgba(233,185,73,.55),rgba(233,185,73,.32));border-radius:3px}
+.note.me::before{background:light-dark(rgba(215,25,45,.28),rgba(215,25,45,.42))}
+.note:hover{transform:translateY(-4px) rotate(0);box-shadow:0 18px 30px -10px rgba(120,60,20,.26)}
+/* organizer */
+.codeBox{position:relative;overflow:hidden}
+.codeBox .code{all:unset;cursor:pointer;display:block;border-radius:12px}
+.codeBox .code:focus-visible{outline:3px solid #fff;outline-offset:3px}
+.codeBox .code strong{display:flex;gap:5px;margin-top:5px;letter-spacing:0;font-size:22px}
+.codeBox .code strong span{width:33px;height:42px;border-radius:10px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);display:grid;place-items:center;font-weight:700;box-shadow:inset 0 1px 0 rgba(255,255,255,.2)}
+.codeBox .code:hover strong span{background:rgba(255,255,255,.24)}
+.p{transition:transform .2s,box-shadow .2s}
+.p:hover{transform:translateY(-2px);box-shadow:0 12px 26px -8px rgba(120,20,30,.18)}
+.empty.first{padding:30px 18px 22px;border-style:solid;background:var(--soft)}
+.empty.first .gift{width:96px;height:88px;margin-bottom:8px}
+.empty.first h3{font:700 19px Poppins,sans-serif;color:var(--ink);margin:0 0 4px}
+.empty.first p{margin:0}
+.shuffle{border-radius:22px;padding:20px;text-align:center;background:var(--soft);border:1.5px dashed color-mix(in srgb,var(--red) 40%,var(--line));margin-bottom:14px}
+.shuffle .gift{width:70px;height:64px;animation-duration:.9s;margin-bottom:6px}
+.shuffle small{display:block;color:var(--mute);font-size:13px}
+.shuffle b{display:block;font-size:26px;color:var(--red);min-height:1.35em;overflow-wrap:anywhere}
+.fair.pop{animation:pop .5s cubic-bezier(.2,1.4,.4,1) both}
+.toast{display:flex;align-items:center;gap:12px}
+.toast .ti{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none;font-weight:700}
+.toast.err .ti{background:#fff;color:var(--red)}
+@media(prefers-reduced-motion:reduce){
+  .lights span::after,#flakes circle,.spark,.star,.nose,.swap>*,.gift,.pick.sealed::before,.dots i,.otp .cells i.f::after,.fair.pop,.shake{animation:none}
+  .tabs .ind,.gift .lid,.note,.p,button{transition:none}
+}
 </style>
 </head>
 <body>
+<div class="lights" id="lights" aria-hidden="true"></div>
 <header class="bar">
   <p class="brand"><span aria-hidden="true"><svg width="24" height="24" viewBox="0 0 30 30"><path d="M8 26L9 11Q12 6 15 2Q18 6 21 11L22 26Z" fill="#d7192d"/><path d="M15 3V26" stroke="#e9b949" stroke-width="2.5"/><path d="M15 8V13M12.5 10.5H17.5" stroke="#fff" stroke-width="1.5"/><rect x="7" y="21" width="16" height="5" rx="2.5" fill="#e9b949"/></svg></span>St. Nick Picks</p>
-  <nav class="tabs" aria-label="Choose a screen"><button type="button" id="tJoin">Join a room</button><button type="button" id="tOrg">Organize</button></nav>
+  <nav class="tabs" aria-label="Choose a screen"><i class="ind" aria-hidden="true"></i><button type="button" id="tJoin">Join a room</button><button type="button" id="tOrg">Organize</button></nav>
 </header>
 <main class="stage join" id="stage">
   <section class="card hero" id="hero">
     <div class="art" aria-hidden="true">
-      <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMax slice">
+      <svg viewBox="0 -300 400 600" preserveAspectRatio="xMidYMax slice">
         <defs>
           <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8213a"/><stop offset="1" stop-color="#b80e22"/></linearGradient>
           <radialGradient id="suit" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#f0384c"/><stop offset="1" stop-color="#b30d20"/></radialGradient>
@@ -254,7 +356,10 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
           <g id="cloud"><circle cx="0" cy="0" r="11"/><circle cx="13" cy="-6" r="14"/><circle cx="28" cy="0" r="10"/><rect x="0" y="-2" width="28" height="11" rx="5"/></g>
           <path id="tree" d="M0 0L-16 34H-6L-20 62H20L6 34H16Z"/>
         </defs>
-        <rect width="400" height="300" fill="url(#sky)"/>
+        <rect y="-300" width="400" height="600" fill="url(#sky)"/>
+        <g class="star"><circle cx="300" cy="-112" r="26" fill="#ffe08a" opacity=".16"/><circle cx="300" cy="-112" r="14" fill="#ffe08a" opacity=".28"/><path d="M300 -134L304.5 -116.5L322 -112L304.5 -107.5L300 -90L295.5 -107.5L278 -112L295.5 -116.5Z" fill="#ffe08a"/></g>
+        <g fill="#ffe9b0"><path class="spark" d="M70 -120l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/><path class="spark s2" d="M190 -200l1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6 5-1.6z"/><path class="spark s3" d="M360 -240l1.6 5 5 1.6-5 1.6-1.6 5-1.6-5-5-1.6 5-1.6z"/><path class="spark s2" d="M130 -40l1.4 4.4 4.4 1.4-4.4 1.4-1.4 4.4-1.4-4.4-4.4-1.4 4.4-1.4z"/><path class="spark s3" d="M30 -230l1.4 4.4 4.4 1.4-4.4 1.4-1.4 4.4-1.4-4.4-4.4-1.4 4.4-1.4z"/></g>
+        <g fill="#fff" opacity=".9"><use href="#cloud" x="40" y="-60"/><use href="#cloud" x="200" y="-150" transform="scale(.8) translate(50 -37)"/><use href="#cloud" x="330" y="-30"/><use href="#cloud" x="90" y="-250" transform="scale(.7) translate(39 -107)"/></g>
         <g fill="#fff" opacity=".95"><use href="#cloud" x="52" y="62"/><use href="#cloud" x="290" y="48"/><use href="#cloud" x="330" y="112" transform="scale(.8) translate(82 28)"/><use href="#cloud" x="150" y="40" transform="scale(.7) translate(64 17)"/></g>
         <g id="flakes" fill="#fff"></g>
         <g fill="#a00b1d"><use href="#tree" x="30" y="178"/><use href="#tree" x="62" y="196" transform="scale(.8) translate(15 49)"/><use href="#tree" x="368" y="176"/><use href="#tree" x="338" y="198" transform="scale(.8) translate(84 50)"/></g>
@@ -272,7 +377,7 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
           <ellipse cx="100" cy="162" rx="22" ry="25" fill="url(#fur)"/>
           <ellipse cx="100" cy="178" rx="15" ry="11" fill="#ecc9a2"/>
           <circle cx="92" cy="157" r="3.4" fill="#2b1a14"/><circle cx="108" cy="157" r="3.4" fill="#2b1a14"/><circle cx="93" cy="156" r="1.1" fill="#fff"/><circle cx="109" cy="156" r="1.1" fill="#fff"/>
-          <circle cx="100" cy="172" r="7" fill="#e0182d"/><circle cx="98" cy="170" r="2" fill="#ff8a96"/>
+          <circle class="nose" cx="100" cy="172" r="7" fill="#e0182d"/><circle cx="98" cy="170" r="2" fill="#ff8a96"/>
           <path d="M95 182Q100 186 105 182" stroke="#6b4425" stroke-width="1.6" fill="none" stroke-linecap="round"/>
           <rect x="80" y="190" width="40" height="10" rx="5" fill="#1f9d55"/><rect x="104" y="196" width="9" height="22" rx="4" fill="#178048"/>
         </g>
@@ -347,6 +452,17 @@ const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n
 const mk=n=>Array.from({length:n},()=>AB[rnd(AB.length)]).join('');
 const tones=['#d7192d','#1f9d55','#e0a21b','#3a7bd5','#9b3fc0','#e2557a','#178a8a','#c4622d'];
 const hat='<svg viewBox="0 0 40 26"><path d="M12 25L13 11Q17 6 20 1Q23 6 27 11L28 25Z" fill="#d7192d"/><path d="M20 2V25" stroke="#e9b949" stroke-width="3"/><path d="M20 8V14M17 11H23" stroke="#fff" stroke-width="1.6"/><rect x="11" y="20" width="18" height="5" rx="2.5" fill="#e9b949"/></svg>';
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+const shake=el=>{if(!el||reduce)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')};
+const gift=(box='#fff',shade='#f1dfe2',rib='#e9b949')=>`<svg class="gift" viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="60" cy="104" rx="40" ry="5" fill="#000" opacity=".14"/><rect x="22" y="50" width="76" height="52" rx="6" fill="${box}"/><rect x="22" y="53" width="76" height="6" fill="${shade}"/><rect x="54" y="50" width="12" height="52" fill="${rib}"/><g class="lid"><rect x="16" y="34" width="88" height="20" rx="5" fill="${box}"/><rect x="54" y="34" width="12" height="20" fill="${rib}"/><path d="M60 34C50 12 28 15 33 28C36 36 52 35 60 34ZM60 34C70 12 92 15 87 28C84 36 68 35 60 34Z" fill="${rib}"/><circle cx="60" cy="33" r="5.5" fill="#d29a2a"/></g></svg>`;
+function confetti(){
+  if(reduce)return;const c=document.createElement('div');c.className='confetti';c.setAttribute('aria-hidden','true');
+  const cols=['#d7192d','#e9b949','#1f9d55','#ffffff','#f59aa6'];
+  for(let i=0;i<110;i++){const e=document.createElement('i');const w=5+Math.random()*7;if(i%4===0)e.className='r';
+    e.style.cssText=`left:${Math.random()*100}%;width:${w}px;height:${i%4===0?w:w*1.6}px;background:${cols[i%cols.length]};--dx:${((Math.random()*2-1)*140).toFixed(0)}px;--r:${(Math.random()*900-450).toFixed(0)}deg;animation-duration:${(1.9+Math.random()*1.6).toFixed(2)}s;animation-delay:${(Math.random()*.35).toFixed(2)}s`;c.appendChild(e)}
+  document.body.appendChild(c);setTimeout(()=>c.remove(),4200);
+}
 const fmtDate=s=>{if(!s)return '';const[y,m,d]=s.split('-').map(Number);return y?new Date(y,m-1,d).toLocaleDateString('en-PH',{weekday:'short',month:'short',day:'numeric'}):''};
 const peso=v=>{const n=Number(String(v||'').replace(/[^0-9.]/g,''));return n?'₱'+n.toLocaleString('en-PH'):''};
 const norm=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -383,13 +499,16 @@ const stepsHtml=i=>`<ol class="steps" aria-label="Step ${i+1} of 4">${STEPS.map(
 function daysLeft(s){if(!s)return '';const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(y,m-1,d)-t)/864e5);return n>1?`${n} days to go`:n===1?'Tomorrow!':n===0?'Today!':''}
 const wishLines=t=>String(t||'').split('\n').filter(Boolean);
 const wishHtml=t=>`<ul class="wl">${wishLines(t).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+let lastStep='',swapT=0;
+const otp=(id,label)=>`<label class="otpL">${label?`<span>${label}</span>`:''}<span class="otp"><span class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="${id}" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"${label?'':' aria-label="PIN"'}></span></label>`;
+function paintOtp(inp){if(!inp)return;const c=inp.previousElementSibling.children,n=inp.value.length,f=document.activeElement===inp;[...c].forEach((x,i)=>{x.classList.toggle('f',i<n);x.classList.toggle('on',f&&i===Math.min(n,3))})}
 function renderG(){
-  const H=$('hb'),R=G.room,p=R&&R.people.find(x=>x.id===G.pid);
+  const H=$('hb'),R=G.room,p=R&&R.people.find(x=>x.id===G.pid),changed=G.step!==lastStep;lastStep=G.step;
   $('hero').classList.toggle('compact',G.step==='lobby'||G.step==='wish');
   document.body.classList.toggle('inroom',G.step==='lobby');
   if(G.step==='room'){
     const m=store.get(ME,null);
-    H.innerHTML=`${stepsHtml(0)}<h1>Ho-Ho-Ho!<br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
+    H.innerHTML=`${stepsHtml(0)}<h1><span class="accent">Ho-Ho-Ho!</span><br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
       ${m?`<button type="button" class="link" id="gMe">Continue as ${esc(m.name)} in ${esc(m.room)}</button>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
@@ -398,14 +517,14 @@ function renderG(){
       <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='create'){
     H.innerHTML=`${stepsHtml(2)}<h1>Hi ${esc(p.name)}!</h1><p class="lead">Create a 4-digit PIN. You'll use it to enter the room and see your person, so nobody else can peek.</p>
-      <form id="fCreate" autocomplete="off"><div class="pins"><label>New PIN<input id="pin1" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label><label>Type it again<input id="pin2" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="••••"></label></div>
+      <form id="fCreate" autocomplete="off"><div class="pins">${otp('pin1','New PIN')}${otp('pin2','Type it again')}</div>
       <ul class="rules">${RULES.map(r=>`<li data-r="${r[0]}">${r[1]}</li>`).join('')}</ul>
       <div class="sug"><span>Need an idea? <b id="sugV">${suggest()}</b></span><span class="row2"><button type="button" class="sb" id="sugNew">Another</button><button type="button" class="sb" id="sugUse">Use this</button></span></div>
       <button class="solid wide" type="submit" id="saveP">Save PIN</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='pin'){
     H.innerHTML=`${stepsHtml(2)}<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to go into the room.</p>
-      <form class="row2" id="fPin" autocomplete="off"><input id="pinIn" class="pin" type="password" inputmode="numeric" maxlength="4" placeholder="PIN" aria-label="PIN"><button class="solid" type="submit">Enter room</button></form>
+      <form id="fPin" autocomplete="off">${otp('pinIn','')}<button class="solid wide" type="submit" style="margin-top:14px">Enter room</button></form>
       <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status">Forgot it? Your organizer can reset your PIN.</p>`;
   }else if(G.step==='wish'){
     H.innerHTML=`${stepsHtml(3)}<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
@@ -421,23 +540,25 @@ function renderG(){
       <p class="msg" id="gm" role="status"></p>`;
     paintLobby();
   }
+  if(changed&&!reduce){H.classList.remove('swap');void H.offsetWidth;H.classList.add('swap');clearTimeout(swapT);swapT=setTimeout(()=>H.classList.remove('swap'),1000)}
   const f=H.querySelector('input,textarea');if(f&&G.focus&&G.step!=='lobby')f.focus();G.focus=false;
+  H.querySelectorAll('input.pin').forEach(paintOtp);
 }
 function paintLobby(){
   const R=G.room;if(!R||!$('pickBox'))return;
   $('hb').querySelector('.meta').outerHTML=heroMeta(R);
   const joined=new Set(R.joined||[]),wishes=R.wishes||{},toP=G.to&&R.people.find(x=>x.name===G.to);
   $('pickBox').innerHTML=!R.drawn
-    ?`<div class="pick wait"><b>Waiting for the draw</b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`
+    ?`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`
     :!G.shown
-    ?`<div class="pick"><span class="seal" aria-hidden="true">${hat}</span><div><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking.</span></div><button type="button" id="showPick">Reveal</button></div>`
+    ?`<div class="pick sealed"><button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking, then open your gift.</span><button type="button" id="showPick">Reveal</button></div>`
     :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`;
   $('boardBox').innerHTML=R.people.map((x,i)=>{const me=x.id===G.pid,w=wishes[x.id];
     return `<div class="note${me?' me':''}${joined.has(x.id)?'':' off'}" style="--tilt:${(i%3-1)*.8}deg"><div class="nh"><span class="ava sm"><i style="background:${tones[i%tones.length]}">${esc(x.name.trim()[0]?.toUpperCase()||'?')}</i></span><b>${esc(x.name)}</b>${me?'<span class="you">You</span>':''}</div>${w?wishHtml(w):`<p>${joined.has(x.id)?'No wish list yet':"Hasn't joined yet"}</p>`}</div>`}).join('');
 }
 const gsay=(t,c)=>{const m=$('gm');if(m){m.textContent=t;m.className='msg'+(c?' '+c:'')}};
 function go(step){G.step=step;G.focus=true;renderG()}
-function checkRules(){const a=$('pin1').value;for(const r of RULES)document.querySelector(`[data-r="${r[0]}"]`).className=a.length<4?'':(r[2](a)?'ok':'bad')}
+function checkRules(){const a=$('pin1').value,b=$('pin2').value;for(const r of RULES)document.querySelector(`[data-r="${r[0]}"]`).className=a.length<4?'':(r[2](a)?'ok':'bad');$('pin1').closest('.otp').classList.toggle('ok',pinOk(a));$('pin2').closest('.otp').classList.toggle('ok',pinOk(a)&&b===a)}
 async function openRoom(raw){
   const rid=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
   if(rid.length!==6){gsay('Room codes have 6 letters and numbers, like K7F3QX.','err');return}
@@ -483,39 +604,44 @@ $('hb').addEventListener('submit',async e=>{
   }
   if(id==='fCreate'){
     const a=$('pin1').value,b=$('pin2').value;
-    if(!pinOk(a)){checkRules();gsay('That PIN is too easy to guess. Pick one that passes every rule.','err');return}
-    if(a!==b){gsay("The two PINs don't match.",'err');return}
+    if(!pinOk(a)){checkRules();shake($('pin1').closest('.otp'));gsay('That PIN is too easy to guess. Pick one that passes every rule.','err');return}
+    if(a!==b){shake($('pin2').closest('.otp'));gsay("The two PINs don't match.",'err');return}
     $('saveP').disabled=true;gsay('Saving your PIN…');
     try{const {token}=await api('setpin',{rid:G.rid,pid:G.pid,pin:a});await enterLobby(token,'wish')}
     catch(err){if(err.status===409&&/already/.test(err.message)){go('pin');gsay(err.message,'err')}else{$('saveP').disabled=false;gsay(err.message,'err')}}
   }
   if(id==='fPin'){
-    const pin=$('pinIn').value;if(pin.length!==4){gsay('Enter your 4-digit PIN.','err');return}
-    gsay('Checking…');
+    const pin=$('pinIn').value;if(pin.length!==4){shake($('pinIn').closest('.otp'));gsay('Enter your 4-digit PIN.','err');return}
+    if(G.busy)return;G.busy=true;gsay('Checking…');
     try{const {token}=await api('login',{rid:G.rid,pid:G.pid,pin});await enterLobby(token)}
-    catch(err){$('pinIn').value='';if(err.status===409&&/No PIN/.test(err.message)){go('create');return}gsay(err.message,'err')}
+    catch(err){const i=$('pinIn');if(i){i.value='';paintOtp(i);shake(i.closest('.otp'))}if(err.status===409&&/No PIN/.test(err.message)){go('create');return}gsay(err.message,'err')}
+    finally{G.busy=false}
   }
   if(id==='fWish'){if(await saveWish($('wishIn').value,'gm'))go('lobby')}
   if(id==='fMy'){const m=$('wm');m.textContent='Saving…';m.className='msg';if(await saveWish($('myWish').value,'wm')){paintLobby();m.textContent='Saved!';m.className='msg ok'}}
 });
 $('hb').addEventListener('input',e=>{
   if(e.target.classList.contains('pin'))e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
+  if(e.target.classList.contains('pin'))paintOtp(e.target);
   if(e.target.id==='pin1'||e.target.id==='pin2')checkRules();
+  if(e.target.id==='pinIn'&&e.target.value.length===4)$('fPin').requestSubmit();
   if(e.target.id==='myWish'){const m=$('wm');m.textContent='Not saved yet';m.className='msg'}
 });
 $('hb').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.dataset.go){store.set(ME,null);if(b.dataset.go==='room')G={step:'room'};go(b.dataset.go)}
   if(b.id==='sugNew')$('sugV').textContent=suggest();
-  if(b.id==='sugUse'){const v=$('sugV').textContent;$('pin1').value=$('pin2').value=v;checkRules();gsay(`Using ${v}. Remember it!`,'ok')}
+  if(b.id==='sugUse'){const v=$('sugV').textContent;$('pin1').value=$('pin2').value=v;paintOtp($('pin1'));paintOtp($('pin2'));checkRules();gsay(`Using ${v}. Remember it!`,'ok')}
   if(b.id==='skipWish')go('lobby');
-  if(b.id==='showPick'){G.shown=true;paintLobby()}
+  if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;paintLobby();confetti()},reduce?0:650)}
   if(b.id==='hidePick'){G.shown=false;paintLobby()}
   if(b.id==='logout'){sess.set(null);G={step:'pin',rid:G.rid,pid:G.pid,room:G.room};go('pin')}
   if(b.id==='gMe'){const m=store.get(ME,null);if(!m)return;gsay('Opening…');
     try{const {room}=await api('get',{rid:m.rid});if(!room.people.find(x=>x.id===m.pid))throw new Error();G={step:'pin',rid:m.rid,room};enterAs(m.pid)}
     catch(x){store.set(ME,null);renderG();gsay('That room changed. Enter the room code again.','err')}}
 });
+$('hb').addEventListener('focusin',e=>{if(e.target.classList.contains('pin'))paintOtp(e.target)});
+$('hb').addEventListener('focusout',e=>{if(e.target.classList.contains('pin'))paintOtp(e.target)});
 /* keep the room fresh: new wishes, joins, the draw */
 setInterval(async()=>{if(G.step==='lobby'&&!document.hidden&&document.activeElement?.id!=='myWish'){if(await loadMe(true))paintLobby()}},15000);
 
@@ -525,7 +651,7 @@ if(!Array.isArray(keys))keys=[];
 const keyOf=rid=>keys.find(k=>k.rid===rid)?.key;
 const mine=()=>keys.filter(k=>rooms[k.rid]);
 let toastT=0;
-const say=(t,err)=>{const m=$('toast');m.textContent=t;m.className='toast'+(err?' err':'');m.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{m.hidden=true},err?6000:4000)};
+const say=(t,err)=>{const m=$('toast');m.innerHTML=`<span class="ti" aria-hidden="true">${err?'!':'<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.4" fill="none"/></svg>'}</span><span>${esc(t)}</span>`;m.className='toast'+(err?' err':'');m.hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>{m.hidden=true},err?6000:4000)};
 const saveKeys=()=>store.set(KEYS,keys);
 
 function renderChips(){
@@ -535,7 +661,7 @@ function renderChips(){
 function renderRoom(full){
   const R=rooms[cur],box=$('room');$('nav').hidden=!R;
   if(loading){box.innerHTML='<div class="empty">Opening your rooms…</div>';return}
-  if(!R){box.innerHTML=`<div class="empty">Make a room for each group you swap gifts with.<div class="chips">${['Family','Friends','Barkada','Office'].map(n=>`<button type="button" class="chip" data-new="${n}">+ ${n}</button>`).join('')}<button type="button" class="chip new" data-new="">+ Other</button></div><button type="button" class="link" data-open="">Organizing from another phone? Open a room</button></div><p class="msg" id="rmsg"></p>`;return}
+  if(!R){box.innerHTML=`<div class="empty first">${gift('#d7192d','#b80e22','#e9b949')}<h3>Start your first exchange</h3><p>Make a room for each group you swap gifts with.</p><div class="chips">${['Family','Friends','Barkada','Office'].map(n=>`<button type="button" class="chip" data-new="${n}">+ ${n}</button>`).join('')}<button type="button" class="chip new" data-new="">+ Other</button></div><button type="button" class="link" data-open="">Organizing from another phone? Open a room</button></div><p class="msg" id="rmsg"></p>`;return}
   const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]);
   const jn=R.people.filter(p=>joined.has(p.id)).length,wn=R.people.filter(p=>(R.wishes||{})[p.id]).length;
   if(full||!$('rName')){
@@ -553,16 +679,16 @@ function renderRoom(full){
   $('cnt').textContent=n;
   const bar=(l,v)=>`<div class="bar2"><div class="bl"><span>${l}</span><b>${v} of ${n}</b></div><div class="track"><i style="width:${n?Math.round(v/n*100):0}%"></i></div></div>`;
   $('prog').innerHTML=n?bar('Joined',jn)+bar('Wish lists',wn):'';
-  $('top').innerHTML=`<div class="codeBox"><span><small>Room code</small><strong>${esc(cur)}</strong></span><button type="button" id="inv">Copy invite for everyone</button></div>`;
+  $('top').innerHTML=`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button></div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
     <div class="tx"><div class="nm">${esc(p.name)}</div><div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):'Not joined yet'}</div></div>
     ${j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
     :'<div class="empty">No names yet. Type the first name above.</div>';
   $('dr').innerHTML=d
-    ?`<div class="fair"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
+    ?`<div class="fair${justDrew?' pop':''}"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
     :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
-  $('undo').disabled=!d;
+  $('undo').disabled=!d;justDrew=false;
 }
 function render(full){renderChips();renderRoom(full)}
 function pick(rid){cur=rid;armOff();render(true);refresh(rid)}
@@ -580,9 +706,11 @@ async function refresh(rid){
   const k=keyOf(rid);if(!k)return;
   try{const r=await api('get',{rid,key:k});rooms[rid]=r.room;if(rid===cur){const a=document.activeElement?.id;renderChips();if(!['rName','rBudget','rDate','nName'].includes(a))renderRoom(false)}}catch(e){}
 }
-async function call(action,extra,okMsg){
+let justDrew=false,shufT=0;
+function startShuffle(R){const names=R.people.map(p=>p.name);$('dr').innerHTML=`<div class="shuffle" role="status">${gift('#d7192d','#b80e22')}<small>Shuffling ${names.length} names…</small><b id="shN">${esc(names[0])}</b></div>`;clearInterval(shufT);if(!reduce)shufT=setInterval(()=>{const el=$('shN');if(el)el.textContent=names[rnd(names.length)]},90)}
+async function call(action,extra,okMsg,wait=0){
   const rid=cur;
-  try{const r=await api(action,Object.assign({rid,key:keyOf(rid)},extra));if(r.room)rooms[rid]=r.room;if(rid===cur)render(true);if(okMsg)say(okMsg);return true}
+  try{const [r]=await Promise.all([api(action,Object.assign({rid,key:keyOf(rid)},extra)),sleep(wait)]);if(r.room)rooms[rid]=r.room;if(rid===cur)render(true);if(okMsg)say(okMsg);return true}
   catch(e){if(rid===cur){await refresh(rid);render(true)}say(e.message,true);return false}
 }
 async function newRoom(name){
@@ -595,7 +723,7 @@ const timers={};
 function later(field,val){const rid=cur;clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val})}catch(e){say(e.message,true)}},600)}
 function invite(R){
   const bits=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange day: ${fmtDate(R.date)}`:''].filter(Boolean).join('\n');
-  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}\n2. Enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN.\n5. After the draw, enter your PIN to see who you got.\n\nKeep your PIN to yourself!`;
+  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}=${cur}\n2. If it asks, enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN.\n5. After the draw, enter your PIN to see who you got.\n\nKeep your PIN to yourself!`;
 }
 async function copyOr(text,title,okMsg){
   try{await navigator.clipboard.writeText(text);say(okMsg)}
@@ -615,7 +743,8 @@ $('room').addEventListener('click',async e=>{
   if(b.dataset.new!==undefined){newRoom(b.dataset.new);return}
   if(b.dataset.open!==undefined){openDlg();return}
   const R=rooms[cur];
-  if(b.id==='draw'){b.disabled=true;b.textContent='Drawing…';const n=R.people.length;call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`);return}
+  if(b.id==='draw'){const n=R.people.length;startShuffle(R);justDrew=true;const ok=await call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`,reduce?0:1500);clearInterval(shufT);if(ok)confetti();return}
+  if(b.id==='cpCode'){copyOr(cur,'Room code','Room code copied.');return}
   if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
   if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
   if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name}'s PIN was reset. They can log in and make a new one.`))}
@@ -663,7 +792,10 @@ $('dim').addEventListener('click',e=>{if(e.target.id==='dim')closeDlg()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('dim').hidden)closeDlg()});
 
 /* snow */
-{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;let h='';for(let i=0;i<46;i++)h+=`<circle cx="${(r()*400).toFixed(1)}" cy="${(r()*230).toFixed(1)}" r="${(0.8+r()*2.2).toFixed(1)}" opacity="${(.45+r()*.5).toFixed(2)}"/>`;$('flakes').innerHTML=h}
+{let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;let h='';for(let i=0;i<90;i++){const x=(r()*400).toFixed(1),y=r()*530-300,rad=(0.8+r()*2.2).toFixed(1),o=(.45+r()*.5).toFixed(2),d=7+r()*9;
+  h+=reduce?`<circle cx="${x}" cy="${y.toFixed(1)}" r="${rad}" opacity="${o}"/>`:`<circle cx="${x}" cy="-308" r="${rad}" opacity="${o}" style="--dx:${((r()*2-1)*40).toFixed(0)}px;animation-duration:${(d*2).toFixed(1)}s;animation-delay:-${(r()*d*2).toFixed(1)}s"/>`}
+  $('flakes').innerHTML=h}
+{const cs=['#ff4d5e','#ffd36b','#4cd08a','#fff1c9'];$('lights').innerHTML=Array.from({length:64},(_,i)=>`<span style="--c:${cs[i%4]};--d:${((i*.73)%2.6).toFixed(2)}s"></span>`).join('')}
 
 /* keep "who joined" fresh while a drawn room is open */
 setInterval(()=>{if(cur&&!document.hidden)refresh(cur)},15000);
@@ -672,11 +804,16 @@ setInterval(()=>{if(cur&&!document.hidden)refresh(cur)},15000);
 function view(v){const org=v==='org';$('stage').className='stage '+(org?'org':'join');document.body.classList.toggle('orgview',org);document.body.classList.toggle('joinview',!org);$('tJoin').classList.toggle('on',!org);$('tOrg').classList.toggle('on',org);$('tJoin').setAttribute('aria-pressed',!org);$('tOrg').setAttribute('aria-pressed',org);store.set('snd-view',v);if(history.replaceState)history.replaceState(null,'',org?'#organize':location.pathname)}
 $('tJoin').addEventListener('click',()=>view('join'));
 $('tOrg').addEventListener('click',()=>view('org'));
-window.addEventListener('hashchange',()=>{if(location.hash==='#join')view('join');if(location.hash==='#organize')view('org')});
-view(location.hash==='#organize'?'org':location.hash==='#join'?'join':store.get('snd-view','join'));
+const joinCode=h=>(/^#join=([0-9a-z]{6})$/i.exec(h)||[])[1]?.toUpperCase();
+function openFromLink(code){G={step:'room'};renderG();$('gRid').value=code;openRoom(code)}
+window.addEventListener('hashchange',()=>{const c=joinCode(location.hash);if(c){view('join');openFromLink(c);return}if(location.hash==='#join')view('join');if(location.hash==='#organize')view('org')});
+const code0=joinCode(location.hash);
+view(location.hash==='#organize'?'org':(location.hash==='#join'||code0)?'join':store.get('snd-view','join'));
 
 renderG();render(true);loadAll();
-if(sess.get())loadMe(true).then(ok=>{if(ok){if(G.wish===undefined)G.wish='';go('lobby')}});
+const s0=sess.get();
+if(s0&&(!code0||s0.rid===code0))loadMe(true).then(ok=>{if(ok){if(G.wish===undefined)G.wish='';go('lobby')}else if(code0)openFromLink(code0)});
+else if(code0)openFromLink(code0);
 }
 </script>
 </body>
