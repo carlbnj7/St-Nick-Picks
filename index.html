@@ -41,8 +41,6 @@ input{font:16px Poppins,system-ui,sans-serif;min-height:48px;padding:0 18px;bord
 input::placeholder{color:var(--mute)}
 .caps{text-transform:uppercase;letter-spacing:.12em;font-weight:600}
 .caps::placeholder{letter-spacing:0;font-weight:400;text-transform:none}
-.pin{font-size:24px;letter-spacing:.5em;text-align:center;font-weight:700;padding:0 0 0 .5em}
-.pin::placeholder{font-size:15px;letter-spacing:0;font-weight:400}
 input:focus-visible,button:focus-visible,textarea:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 45%,transparent);outline-offset:2px}
 button{font:600 15px/1 Poppins,system-ui,sans-serif;min-height:48px;padding:0 22px;border-radius:999px;border:1.5px solid var(--red);background:none;color:var(--red);cursor:pointer;white-space:nowrap}
 button:hover{background:color-mix(in srgb,var(--red) 8%,transparent)}
@@ -56,23 +54,7 @@ button:disabled{opacity:.4;cursor:default}
 .msg{margin:12px 0 0;min-height:1.4em;font-size:14px;color:var(--mute)}
 .msg.err{color:var(--red)}
 .msg.ok{color:var(--green)}
-.pins{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
-.pins label{font-size:13px;color:var(--mute);display:block}
-.pins input{margin-top:3px}
-.rules{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:3px;font-size:13px;color:var(--mute)}
-.rules li{display:flex;gap:8px;align-items:center}
-.rules li::before{content:"";width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line);flex:none}
-.rules li.ok{color:var(--green)}
-.rules li.ok::before{background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E");border-color:var(--green)}
-.rules li.bad{color:var(--red)}
-.rules li.bad::before{border-color:var(--red)}
-.sug{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--soft);border:1.5px dashed var(--line);border-radius:18px;padding:8px 8px 8px 16px;margin-bottom:14px;flex-wrap:wrap}
-.sug b{font-size:22px;letter-spacing:.3em;color:var(--red)}
-.sug button{min-height:40px;font-size:14px}
 .app{padding:30px clamp(18px,3vw,30px) 0;display:flex;flex-direction:column}
-.hi{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.hi p{margin:0;font-size:17px}
-.ava0{width:50px;height:50px;border-radius:50%;border:2px solid var(--red);display:grid;place-items:center;background:var(--soft);flex:none}
 .sm{color:var(--mute);margin:14px 0 0;font-size:14px}
 h2{font:700 21px/1.25 Poppins,sans-serif;margin:0 0 14px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;margin-bottom:8px;scrollbar-width:none}
@@ -170,7 +152,7 @@ body.orgview .stage,body.orgview .bar,body.inroom .stage,body.inroom .bar{max-wi
   body.inroom .hero .art{display:none}
   body.inroom .hero{border-top:10px solid var(--red)}
   body.inroom #hb{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:28px;align-items:start}
-  body.inroom #hb>.lobbyTop,body.inroom #hb>.meta,body.inroom #hb>.lead,body.inroom #hb>#gm{grid-column:1/-1}
+  body.inroom #hb>.lobbyTop,body.inroom #hb>.meta,body.inroom #hb>.lead,body.inroom #hb>#gm,body.inroom #hb>.other{grid-column:1/-1}
   body.inroom #hb>#pickBox{grid-column:1}
   body.inroom #hb>.sec:nth-of-type(1){grid-column:1}
   body.inroom #hb>.sec:nth-of-type(2){grid-column:2;grid-row:4/span 3;margin-top:0}
@@ -284,18 +266,6 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .swap>*{animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .swap>*:nth-child(2){animation-delay:.04s}.swap>*:nth-child(3){animation-delay:.08s}.swap>*:nth-child(4){animation-delay:.12s}.swap>*:nth-child(5){animation-delay:.16s}.swap>*:nth-child(n+6){animation-delay:.2s}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-/* PIN boxes */
-.pins{grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:14px}
-.otpL>span:first-child{display:block;margin-bottom:6px}
-.otp{position:relative;display:block;max-width:300px}
-.otp .cells{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
-.otp .cells i{height:58px;border-radius:18px;border:1.5px solid var(--line);background:var(--soft);display:grid;place-items:center;transition:border-color .2s,box-shadow .2s,background-color .2s}
-.otp .cells i.f::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--ink);animation:pop .3s cubic-bezier(.2,1.4,.4,1) both}
-.otp .cells i.on{border-color:var(--red);background:var(--card);box-shadow:0 0 0 4px color-mix(in srgb,var(--red) 14%,transparent)}
-.otp.ok .cells i{border-color:var(--green)}.otp.ok .cells i.f::after{background:var(--green)}
-.otp input.pin{position:absolute;inset:0;margin:0;width:100%;height:100%;min-height:0;opacity:0;cursor:pointer;font-size:16px;padding:0;border:0}
-.shake{animation:shake .42s}
-@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
 /* gift + reveal */
 .gift{width:110px;height:100px;display:block;margin:0 auto;overflow:visible;animation:wiggle 3.4s ease-in-out infinite;transform-origin:50% 95%}
 @keyframes wiggle{0%,70%,100%{transform:none}74%{transform:rotate(-7deg)}78%{transform:rotate(6deg)}82%{transform:rotate(-4deg)}86%{transform:rotate(2deg)}}
@@ -347,9 +317,61 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .toast .ti{width:26px;height:26px;border-radius:50%;background:var(--green);color:#fff;display:grid;place-items:center;flex:none;font-weight:700}
 .toast.err .ti{background:#fff;color:var(--red)}
 @media(prefers-reduced-motion:reduce){
-  .lights span::after,#flakes circle,.spark,.star,.nose,.swap>*,.gift,.pick.sealed::before,.dots i,.otp .cells i.f::after,.fair.pop,.shake{animation:none}
+  .lights span::after,#flakes circle,.spark,.star,.nose,.swap>*,.gift,.pick.sealed::before,.dots i,.fair.pop{animation:none}
   .tabs .ind,.gift .lid,.note,.p,button{transition:none}
 }
+
+/* ---- name lock, drafts ---- */
+.lockCard{display:flex;gap:14px;align-items:flex-start;background:var(--soft);border:1.5px solid var(--line);border-radius:20px;padding:14px 16px;margin:4px 0 16px}
+.lockCard .li{width:40px;height:40px;border-radius:50%;background:var(--redg);color:#fff;display:grid;place-items:center;flex:none;box-shadow:0 6px 14px -4px rgba(215,25,45,.5)}
+.lockCard svg{width:21px;height:21px}
+.lockCard b{display:block;font-size:15px;line-height:1.35;margin-bottom:3px}
+.lockCard span{font-size:13px;color:var(--mute);display:block;line-height:1.5}
+.lockCard.warn{border-color:color-mix(in srgb,var(--red) 35%,var(--line));background:color-mix(in srgb,var(--red) 6%,var(--card))}
+.trust{display:flex;gap:8px;align-items:flex-start;font-size:12.5px;color:var(--mute);margin:10px 4px 0;line-height:1.5}
+.trust svg{width:16px;height:16px;flex:none;margin-top:1px;color:var(--green)}
+.trust b{color:var(--red);font-weight:600}
+.again{margin-top:18px}.again small{display:block;font-size:12px;color:var(--mute);margin:0 0 6px 4px}
+.again .chips{flex-wrap:wrap;margin:0}.again .chip b{font-weight:600}
+.link.other{display:block;margin:16px auto 0;font-size:13px;white-space:normal}
+.rbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 12px;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:7px;font-size:11px;font-weight:600;padding:5px 12px;border-radius:999px;text-transform:uppercase;letter-spacing:.07em}
+.badge::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.badge.draft,.dtag{background:light-dark(#fff2d2,#3a2f17);color:light-dark(#8f6200,#f0c86a)}
+.badge.live{background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green)}
+.badge.drawn{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.saved{font-size:12px;color:var(--mute);display:inline-flex;align-items:center;gap:6px}
+.saved.ok::before{content:"";width:14px;height:14px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4.5 8.5l2.2 2.2L11.5 6' stroke='white' stroke-width='2' fill='none'/%3E%3C/svg%3E")}
+.saved.err{color:var(--red)}
+.dtag{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin-left:7px;padding:2px 7px;border-radius:999px}
+.chip.on .dtag{background:rgba(255,255,255,.24);color:#fff}
+.codeBox.draft{display:block;background:var(--soft);color:var(--ink);border:1.5px dashed light-dark(#e3c06a,#6a5530);box-shadow:none;padding:16px 18px}
+.codeBox.draft small{color:light-dark(#8f6200,#f0c86a);opacity:1;font-weight:600;text-transform:uppercase;letter-spacing:.07em;font-size:11px}
+.codeBox.draft b{display:block;font-size:19px;margin:4px 0 2px}
+.codeBox.draft p{font-size:13px;color:var(--mute);margin:0 0 12px;line-height:1.5}
+.codeBox.draft #pubBtn{width:100%;min-height:50px;font-size:15px;background:var(--redg);color:#fff;border-color:#c4112a;box-shadow:0 10px 22px -8px rgba(215,25,45,.65),inset 0 1px 0 rgba(255,255,255,.28)}
+.codeBox.draft .cbHint{display:block;text-align:center;font-size:12px;color:var(--mute);margin-top:8px}
+.codeBox .cbLink{flex-basis:100%;background:none;border:0;box-shadow:none;color:#fff;opacity:.85;text-decoration:underline;text-underline-offset:3px;font-size:13px;font-weight:500;min-height:34px;padding:0 2px;text-align:left}
+.codeBox .cbLink.warn{opacity:1;font-weight:700}
+.p .sb.unl{border-color:var(--line)}
+
+/* ---- responsive fixes ---- */
+#chips{flex-wrap:wrap;overflow:visible;padding-bottom:4px}
+.p .tx{flex:1 1 150px}
+@media(max-width:600px){.rname{font-size:17px}}
+@media(max-width:460px){
+  .nav{padding:6px 8px}
+  .nav button span{display:block}
+  .nav button{flex-direction:column;gap:3px;font-size:11px;padding:6px 8px;min-height:54px;flex:1}
+}
+/* side by side from small tablets and phones held sideways */
+@media(min-width:720px){
+  body.joinview:not(.inroom) .stage,body.joinview:not(.inroom) .bar{max-width:980px}
+  body.joinview:not(.inroom) .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);min-height:min(540px,calc(100vh - 140px))}
+  body.joinview:not(.inroom) .hero .art,body.joinview:not(.inroom) .hero.compact .art{aspect-ratio:auto;min-height:100%}
+  body.joinview:not(.inroom) .hb{padding:32px 32px 30px;align-self:center}
+}
+@media(max-height:500px) and (orientation:landscape){.lights{display:none}.bar{padding-top:10px}}
 </style>
 </head>
 <body>
@@ -460,7 +482,7 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LINK=location.origin+location.pathname+'#join';
-const KEYS='snd-rooms',ME='snd-me';
+const KEYS='snd-rooms';
 const AB='23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const rnd=n=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]%n};
 const mk=n=>Array.from({length:n},()=>AB[rnd(AB.length)]).join('');
@@ -468,7 +490,6 @@ const tones=['#d7192d','#1f9d55','#e0a21b','#3a7bd5','#9b3fc0','#e2557a','#178a8
 const hat='<svg viewBox="0 0 40 26"><path d="M12 25L13 11Q17 6 20 1Q23 6 27 11L28 25Z" fill="#d7192d"/><path d="M20 2V25" stroke="#e9b949" stroke-width="3"/><path d="M20 8V14M17 11H23" stroke="#fff" stroke-width="1.6"/><rect x="11" y="20" width="18" height="5" rx="2.5" fill="#e9b949"/></svg>';
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const shake=el=>{if(!el||reduce)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')};
 const gift=(box='#fff',shade='#f1dfe2',rib='#e9b949')=>`<svg class="gift" viewBox="0 0 120 110" aria-hidden="true"><ellipse cx="60" cy="104" rx="40" ry="5" fill="#000" opacity=".14"/><rect x="22" y="50" width="76" height="52" rx="6" fill="${box}"/><rect x="22" y="53" width="76" height="6" fill="${shade}"/><rect x="54" y="50" width="12" height="52" fill="${rib}"/><g class="lid"><rect x="16" y="34" width="88" height="20" rx="5" fill="${box}"/><rect x="54" y="34" width="12" height="20" fill="${rib}"/><path d="M60 34C50 12 28 15 33 28C36 36 52 35 60 34ZM60 34C70 12 92 15 87 28C84 36 68 35 60 34Z" fill="${rib}"/><circle cx="60" cy="33" r="5.5" fill="#d29a2a"/></g></svg>`;
 function confetti(){
   if(reduce)return;const c=document.createElement('div');c.className='confetti';c.setAttribute('aria-hidden','true');
@@ -487,124 +508,117 @@ async function api(action,data){
   try{r=await fetch('/api/santa',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({action},data))})}
   catch(e){throw Object.assign(new Error('Could not reach the server. Check your internet and try again.'),{status:0})}
   let j={};try{j=await r.json()}catch(e){}
-  if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again.'),{status:r.status});
+  if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again.'),{status:r.status,data:j});
   return j;
 }
 
-/* ---------- PIN rules (the server checks the same ones) ---------- */
-const RULES=[
-  ['len','Exactly 4 numbers',p=>/^\d{4}$/.test(p)],
-  ['same','Not all the same, like 0000 or 1111',p=>!/^(\d)\1{3}$/.test(p)],
-  ['run','Not in a row, like 1234, 4567 or 9876',p=>{const d=[...p].map(Number);const up=d.every((x,i)=>!i||x===(d[i-1]+1)%10),dn=d.every((x,i)=>!i||x===(d[i-1]+9)%10);return !(up||dn)}],
-  ['pair','Not a repeat, like 1212 or 2525',p=>!/^(\d\d)\1$/.test(p)],
-  ['three','No number used 3 times, like 1112',p=>!/(\d).*\1.*\1/.test(p)],
-  ['pad','Not straight down the keypad, like 2580',p=>!['2580','0852','1470','0741','3690','0963','1379','9731','7913','3197'].includes(p)]
-];
-const pinOk=p=>RULES.every(r=>r[2](p));
-function suggest(){for(;;){let p;if(rnd(2)){const a=rnd(10),b=rnd(10);if(a===b)continue;p=`${a}${b}${b}${a}`}else p=String(rnd(10000)).padStart(4,'0');if(pinOk(p))return p}}
-
 /* ---------- participant (Join screen) ---------- */
-let G={step:'room'},pollG=0;
-const sess={get(){try{return JSON.parse(sessionStorage.getItem('snd-sess'))}catch(e){return null}},set(v){try{v?sessionStorage.setItem('snd-sess',JSON.stringify(v)):sessionStorage.removeItem('snd-sess')}catch(e){}}};
+// The first phone to open a name keeps it: the server gives it a private key, kept only in this browser.
+const IDS='snp-ids';
+const ids={
+  all(){const v=store.get(IDS,[]);return Array.isArray(v)?v:[]},
+  get(rid,pid){return ids.all().find(x=>x.rid===rid&&(!pid||x.pid===pid))},
+  put(e){store.set(IDS,ids.all().filter(x=>!(x.rid===e.rid&&x.pid===e.pid)).concat(e))},
+  drop(rid,pid){store.set(IDS,ids.all().filter(x=>!(x.rid===rid&&x.pid===pid)))}
+};
+let G={step:'room'};
 const WISH_PH='e.g.\nWarm socks, size M\nAny dark chocolate\nA paperback mystery';
 const heroMeta=R=>`<div class="meta">${peso(R.budget)?`<span class="pill">Budget ${esc(peso(R.budget))}</span>`:''}${R.date?`<span class="pill">${esc(fmtDate(R.date))}</span>`:''}${daysLeft(R.date)?`<span class="pill hot">${daysLeft(R.date)}</span>`:''}<span class="pill">${(R.joined||[]).length} of ${R.people.length} joined</span></div>`;
-const STEPS=['Room code','Your name','PIN','Wish list'];
-const stepsHtml=i=>`<ol class="steps" aria-label="Step ${i+1} of 4">${STEPS.map((s,k)=>`<li class="${k<i?'done':k===i?'on':''}">${s}</li>`).join('')}</ol>`;
+const STEPS=['Room code','Your name','Wish list'];
+const stepsHtml=i=>`<ol class="steps" aria-label="Step ${i+1} of 3">${STEPS.map((s,k)=>`<li class="${k<i?'done':k===i?'on':''}">${s}</li>`).join('')}</ol>`;
 function daysLeft(s){if(!s)return '';const[y,m,d]=s.split('-').map(Number);const t=new Date();t.setHours(0,0,0,0);const n=Math.round((new Date(y,m-1,d)-t)/864e5);return n>1?`${n} days to go`:n===1?'Tomorrow!':n===0?'Today!':''}
 const wishLines=t=>String(t||'').split('\n').filter(Boolean);
 const wishHtml=t=>`<ul class="wl">${wishLines(t).map(l=>`<li>${esc(l)}</li>`).join('')}</ul>`;
+const fmtWhen=t=>t?new Date(t).toLocaleString('en-PH',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'';
+const lockSvg='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 0 1 8 0V10"/><circle cx="12" cy="15" r="1.3" fill="currentColor"/></svg>';
 let lastStep='',swapT=0;
-const otp=(id,label)=>`<label class="otpL">${label?`<span>${label}</span>`:''}<span class="otp"><span class="cells" aria-hidden="true"><i></i><i></i><i></i><i></i></span><input id="${id}" class="pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off"${label?'':' aria-label="PIN"'}></span></label>`;
-function paintOtp(inp){if(!inp)return;const c=inp.previousElementSibling.children,n=inp.value.length,f=document.activeElement===inp;[...c].forEach((x,i)=>{x.classList.toggle('f',i<n);x.classList.toggle('on',f&&i===Math.min(n,3))})}
 function renderG(){
   const H=$('hb'),R=G.room,p=R&&R.people.find(x=>x.id===G.pid),changed=G.step!==lastStep;lastStep=G.step;
   $('hero').classList.toggle('compact',G.step==='lobby'||G.step==='wish');
   document.body.classList.toggle('inroom',G.step==='lobby');
   if(G.step==='room'){
-    const m=store.get(ME,null);
-    H.innerHTML=`${stepsHtml(0)}<h1><span class="accent">Ho-Ho-Ho!</span><br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer, then type your name.</p>
+    const mine=ids.all();
+    H.innerHTML=`${stepsHtml(0)}<h1><span class="accent">Ho-Ho-Ho!</span><br>It's time for Secret Saint Nicholas</h1><p class="lead">Joining? Enter the room code from your organizer.</p>
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
-      ${m?`<button type="button" class="link" id="gMe">Continue as ${esc(m.name)} in ${esc(m.room)}</button>`:''}<p class="msg" id="gm" role="status"></p>`;
+      ${mine.length?`<div class="again"><small>Open your room again</small><div class="chips">${mine.map((m,i)=>`<button type="button" class="chip" data-me="${i}"><b>${esc(m.name)}</b> · ${esc(m.room)}</button>`).join('')}</div></div>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
-    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Log in by typing your name the way your organizer wrote it.</p>
+    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Type your name the way your organizer wrote it.</p>
       <form class="row2" id="fName" autocomplete="off"><input id="gName" placeholder="Your name" maxlength="30" aria-label="Your name"><button class="solid" type="submit">Next</button></form>
-      <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg" id="gm" role="status"></p>`;
-  }else if(G.step==='create'){
-    H.innerHTML=`${stepsHtml(2)}<h1>Hi ${esc(p.name)}!</h1><p class="lead">Create a 4-digit PIN. You'll use it to enter the room and see your person, so nobody else can peek.</p>
-      <form id="fCreate" autocomplete="off"><div class="pins">${otp('pin1','New PIN')}${otp('pin2','Type it again')}</div>
-      <ul class="rules">${RULES.map(r=>`<li data-r="${r[0]}">${r[1]}</li>`).join('')}</ul>
-      <div class="sug"><span>Need an idea? <b id="sugV">${suggest()}</b></span><span class="row2"><button type="button" class="sb" id="sugNew">Another</button><button type="button" class="sb" id="sugUse">Use this</button></span></div>
-      <button class="solid wide" type="submit" id="saveP">Save PIN</button></form>
-      <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status"></p>`;
-  }else if(G.step==='pin'){
-    H.innerHTML=`${stepsHtml(2)}<h1>Welcome back, ${esc(p.name)}</h1>${heroMeta(R)}<p class="lead">Enter your PIN to go into the room.</p>
-      <form id="fPin" autocomplete="off">${otp('pinIn','')}<button class="solid wide" type="submit" style="margin-top:14px">Enter room</button></form>
-      <button type="button" class="link" data-go="name">I'm not ${esc(p.name)}</button><p class="msg" id="gm" role="status">Forgot it? Your organizer can reset your PIN.</p>`;
+      <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg${G.note?' err':''}" id="gm" role="status">${esc(G.note||'')}</p>`;
+    G.note='';
+  }else if(G.step==='confirm'){
+    H.innerHTML=`${stepsHtml(1)}<h1>Are you ${esc(p.name)}?</h1><p class="lead">${esc(R.name)}</p>
+      <div class="lockCard"><span class="li">${lockSvg}</span><div><b>${esc(p.name)}'s pick will open only on this phone</b><span>Nobody else can open it after this, not even your organizer. Use the phone you'll keep using.</span></div></div>
+      <button class="solid wide" type="button" id="claim">Yes, I'm ${esc(p.name)}</button>
+      <button type="button" class="link" data-go="name">No, that's not me</button><p class="msg" id="gm" role="status"></p>`;
+  }else if(G.step==='taken'){
+    H.innerHTML=`${stepsHtml(1)}<h1>${esc(p.name)} is already in</h1><p class="lead">${esc(R.name)}</p>
+      <div class="lockCard warn"><span class="li">${lockSvg}</span><div><b>${esc(p.name)} was opened on another phone${G.takenAt?` on ${esc(fmtWhen(G.takenAt))}`:''}</b><span>If that was you on a different phone, open it there. If it wasn't you, tell your organizer. They can unlock your name so you can open it here.</span></div></div>
+      <button class="solid wide" type="button" data-go="name">Type a different name</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='wish'){
-    H.innerHTML=`${stepsHtml(3)}<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
+    H.innerHTML=`${stepsHtml(2)}<h1>Your wish list</h1><p class="lead">What would make you smile? Add a few ideas, one per line, so your Saint Nicholas knows what to get. Everyone in the room can see it.</p>
       <form id="fWish"><textarea id="wishIn" maxlength="300" placeholder="${esc(WISH_PH)}" aria-label="Your wish list">${esc(G.wish||'')}</textarea>
       <button class="solid wide" type="submit">Save and enter the room</button></form>
       <button type="button" class="link" id="skipWish">Skip for now</button><p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='lobby'){
-    H.innerHTML=`<div class="lobbyTop"><h1>${esc(R.name)}</h1><button type="button" class="sb" id="logout">Log out</button></div>${heroMeta(R)}
+    H.innerHTML=`<div class="lobbyTop"><h1>${esc(R.name)}</h1><button type="button" class="sb" id="switch">My rooms</button></div>${heroMeta(R)}
       <p class="lead">You're in, <b>${esc(p.name)}</b>!</p>
       <div id="pickBox"></div>
       <section class="sec"><h2>My wish list</h2><form id="fMy"><textarea id="myWish" maxlength="300" placeholder="${esc(WISH_PH)}" aria-label="My wish list">${esc(G.wish||'')}</textarea><div class="saveRow"><span class="msg" id="wm"></span><button class="solid" type="submit">Save</button></div></form></section>
       <section class="sec"><h2>Wish list board</h2><div class="board" id="boardBox"></div></section>
-      <p class="msg" id="gm" role="status"></p>`;
+      <p class="msg" id="gm" role="status"></p><button type="button" class="link other" data-go="name">Sharing this phone? Add another person</button>`;
     paintLobby();
   }
   if(changed&&!reduce){H.classList.remove('swap');void H.offsetWidth;H.classList.add('swap');clearTimeout(swapT);swapT=setTimeout(()=>H.classList.remove('swap'),1000)}
   const f=H.querySelector('input,textarea');if(f&&G.focus&&G.step!=='lobby')f.focus();G.focus=false;
-  H.querySelectorAll('input.pin').forEach(paintOtp);
 }
 function paintLobby(){
   const R=G.room;if(!R||!$('pickBox'))return;
   $('hb').querySelector('.meta').outerHTML=heroMeta(R);
   const joined=new Set(R.joined||[]),wishes=R.wishes||{},toP=G.to&&R.people.find(x=>x.name===G.to);
-  $('pickBox').innerHTML=!R.drawn
+  const trust=`<p class="trust">${lockSvg}<span>Only this phone can open your pick${G.at?` · linked ${esc(fmtWhen(G.at))}`:''}. ${G.unlocks?`<b>Your organizer unlocked your name ${G.unlocks===1?'once':G.unlocks+' times'}.</b>`:'Your organizer has never unlocked it.'}</span></p>`;
+  $('pickBox').innerHTML=(!R.drawn
     ?`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`
     :!G.shown
     ?`<div class="pick sealed"><button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking, then open your gift.</span><button type="button" id="showPick">Reveal</button></div>`
-    :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`;
+    :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust;
   $('boardBox').innerHTML=R.people.map((x,i)=>{const me=x.id===G.pid,w=wishes[x.id];
     return `<div class="note${me?' me':''}${joined.has(x.id)?'':' off'}" style="--tilt:${(i%3-1)*.8}deg"><div class="nh"><span class="ava sm"><i style="background:${tones[i%tones.length]}">${esc(x.name.trim()[0]?.toUpperCase()||'?')}</i></span><b>${esc(x.name)}</b>${me?'<span class="you">You</span>':''}</div>${w?wishHtml(w):`<p>${joined.has(x.id)?'No wish list yet':"Hasn't joined yet"}</p>`}</div>`}).join('');
 }
 const gsay=(t,c)=>{const m=$('gm');if(m){m.textContent=t;m.className='msg'+(c?' '+c:'')}};
 function go(step){G.step=step;G.focus=true;renderG()}
-function checkRules(){const a=$('pin1').value,b=$('pin2').value;for(const r of RULES)document.querySelector(`[data-r="${r[0]}"]`).className=a.length<4?'':(r[2](a)?'ok':'bad');$('pin1').closest('.otp').classList.toggle('ok',pinOk(a));$('pin2').closest('.otp').classList.toggle('ok',pinOk(a)&&b===a)}
+function toRoomStep(msg){G={step:'room'};go('room');if(msg)gsay(msg,'err')}
 async function openRoom(raw){
   const rid=String(raw||'').toUpperCase().replace(/[^0-9A-Z]/g,'');
   if(rid.length!==6){gsay('Room codes have 6 letters and numbers, like K7F3QX.','err');return}
   gsay('Opening…');
   try{const {room}=await api('get',{rid});
     if(!room.people.length){gsay(`Found ${room.name}, but no names are added yet. Check back soon!`,'err');return}
-    G={step:'name',rid,room};go('name')}
+    const mine=ids.all().filter(x=>x.rid===rid&&room.people.some(p=>p.id===x.pid));
+    G={step:'name',rid,room};
+    if(mine.length===1){G.pid=mine[0].pid;if(await loadMe())go('lobby');return}
+    go('name')}
   catch(e){gsay(e.message,'err')}
 }
-async function enterAs(pid){
-  try{const s=await api('status',{rid:G.rid,pid});G.pid=pid;go(s.hasPin?'pin':'create')}
-  catch(e){gsay(e.message,'err')}
-}
+// Ask the server for this person's room (and their pick, once drawn), using this phone's key.
 async function loadMe(quiet){
-  const s=sess.get();if(!s)return false;
-  try{const r=await api('me',{rid:s.rid,token:s.token});
+  const me=ids.get(G.rid,G.pid);if(!me)return false;
+  try{const r=await api('me',{rid:G.rid,pid:G.pid,token:me.token});
     const keepShown=G.shown&&G.step==='lobby';
-    G=Object.assign(G,{rid:s.rid,pid:r.pid,room:r.room,to:r.to,shown:keepShown});
+    Object.assign(G,{room:r.room,to:r.to,at:r.at,unlocks:r.unlocks,shown:keepShown});
     if(G.wish===undefined||!quiet)G.wish=r.room.wishes?.[r.pid]||'';
-    const p=r.room.people.find(x=>x.id===r.pid);store.set(ME,{rid:s.rid,pid:r.pid,name:p.name,room:r.room.name});
+    const p=r.room.people.find(x=>x.id===r.pid);ids.put({rid:G.rid,pid:G.pid,token:me.token,name:p.name,room:r.room.name});
     return true}
-  catch(e){if(e.status===401||e.status===404){sess.set(null)}if(!quiet)gsay(e.message,'err');return false}
-}
-async function enterLobby(token,next){
-  sess.set({rid:G.rid,pid:G.pid,token});G.wish=undefined;
-  if(await loadMe())go(next||'lobby');
-  if(rooms[G.rid])refresh(G.rid);
+  catch(e){
+    if(e.status===401){ids.drop(G.rid,G.pid);G.note=e.message;try{G.room=(await api('get',{rid:G.rid})).room;G.pid=null;go('name')}catch(x){toRoomStep(x.message)}}
+    else if(e.status===404||e.status===423){if(e.status===404)ids.drop(G.rid,G.pid);toRoomStep(e.message)}
+    else if(!quiet)gsay(e.message,'err');
+    return false}
 }
 async function saveWish(text,msgId){
-  const s=sess.get();if(!s){go('pin');return false}
-  try{const r=await api('wish',{rid:s.rid,token:s.token,text});G.room=r.room;G.wish=r.room.wishes?.[G.pid]||'';if(rooms[G.rid])refresh(G.rid);return true}
-  catch(e){const m=$(msgId);if(m){m.textContent=e.message;m.className='msg err'}if(e.status===401){sess.set(null);go('pin')}return false}
+  const me=ids.get(G.rid,G.pid);if(!me){toRoomStep();return false}
+  try{const r=await api('wish',{rid:G.rid,pid:G.pid,token:me.token,text});G.room=r.room;G.wish=r.room.wishes?.[G.pid]||'';if(rooms[G.rid])refresh(G.rid);return true}
+  catch(e){const m=$(msgId);if(m){m.textContent=e.message;m.className='msg err'}if(e.status===401)loadMe();return false}
 }
 $('hb').addEventListener('submit',async e=>{
   e.preventDefault();const id=e.target.id;
@@ -614,48 +628,31 @@ $('hb').addEventListener('submit',async e=>{
     const ps=G.room.people;let p=ps.find(x=>norm(x.name)===n);
     if(!p){const near=ps.filter(x=>norm(x.name).startsWith(n)||norm(x.name).split(' ')[0]===n.split(' ')[0]);if(near.length===1)p=near[0]}
     if(!p){gsay("That name isn't in this room. Type it the way your organizer wrote it.",'err');return}
-    enterAs(p.id);
-  }
-  if(id==='fCreate'){
-    const a=$('pin1').value,b=$('pin2').value;
-    if(!pinOk(a)){checkRules();shake($('pin1').closest('.otp'));gsay('That PIN is too easy to guess. Pick one that passes every rule.','err');return}
-    if(a!==b){shake($('pin2').closest('.otp'));gsay("The two PINs don't match.",'err');return}
-    $('saveP').disabled=true;gsay('Saving your PIN…');
-    try{const {token}=await api('setpin',{rid:G.rid,pid:G.pid,pin:a});await enterLobby(token,'wish')}
-    catch(err){if(err.status===409&&/already/.test(err.message)){go('pin');gsay(err.message,'err')}else{$('saveP').disabled=false;gsay(err.message,'err')}}
-  }
-  if(id==='fPin'){
-    const pin=$('pinIn').value;if(pin.length!==4){shake($('pinIn').closest('.otp'));gsay('Enter your 4-digit PIN.','err');return}
-    if(G.busy)return;G.busy=true;gsay('Checking…');
-    try{const {token}=await api('login',{rid:G.rid,pid:G.pid,pin});await enterLobby(token)}
-    catch(err){const i=$('pinIn');if(i){i.value='';paintOtp(i);shake(i.closest('.otp'))}if(err.status===409&&/No PIN/.test(err.message)){go('create');return}gsay(err.message,'err')}
-    finally{G.busy=false}
+    G.pid=p.id;
+    if(ids.get(G.rid,p.id)){gsay('Opening…');G.wish=undefined;if(await loadMe())go('lobby');return}
+    go('confirm');
   }
   if(id==='fWish'){if(await saveWish($('wishIn').value,'gm'))go('lobby')}
   if(id==='fMy'){const m=$('wm');m.textContent='Saving…';m.className='msg';if(await saveWish($('myWish').value,'wm')){paintLobby();m.textContent='Saved!';m.className='msg ok'}}
 });
 $('hb').addEventListener('input',e=>{
-  if(e.target.classList.contains('pin'))e.target.value=e.target.value.replace(/\D/g,'').slice(0,4);
-  if(e.target.classList.contains('pin'))paintOtp(e.target);
-  if(e.target.id==='pin1'||e.target.id==='pin2')checkRules();
-  if(e.target.id==='pinIn'&&e.target.value.length===4)$('fPin').requestSubmit();
   if(e.target.id==='myWish'){const m=$('wm');m.textContent='Not saved yet';m.className='msg'}
 });
 $('hb').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.go){store.set(ME,null);if(b.dataset.go==='room')G={step:'room'};go(b.dataset.go)}
-  if(b.id==='sugNew')$('sugV').textContent=suggest();
-  if(b.id==='sugUse'){const v=$('sugV').textContent;$('pin1').value=$('pin2').value=v;paintOtp($('pin1'));paintOtp($('pin2'));checkRules();gsay(`Using ${v}. Remember it!`,'ok')}
+  if(b.dataset.go){if(b.dataset.go==='room')G={step:'room'};if(b.dataset.go==='name')G.pid=null;go(b.dataset.go)}
+  if(b.id==='claim'){
+    const p=G.room.people.find(x=>x.id===G.pid);b.disabled=true;gsay('Linking your name to this phone…');
+    try{const {token}=await api('claim',{rid:G.rid,pid:G.pid});ids.put({rid:G.rid,pid:G.pid,token,name:p.name,room:G.room.name});G.wish=undefined;
+      if(await loadMe()){go(G.wish?'lobby':'wish');if(rooms[G.rid])refresh(G.rid)}}
+    catch(err){if(err.status===409){G.takenAt=err.data?.at||0;go('taken');return}b.disabled=false;gsay(err.message,'err')}
+  }
   if(b.id==='skipWish')go('lobby');
   if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;paintLobby();confetti()},reduce?0:650)}
   if(b.id==='hidePick'){G.shown=false;paintLobby()}
-  if(b.id==='logout'){sess.set(null);G={step:'pin',rid:G.rid,pid:G.pid,room:G.room};go('pin')}
-  if(b.id==='gMe'){const m=store.get(ME,null);if(!m)return;gsay('Opening…');
-    try{const {room}=await api('get',{rid:m.rid});if(!room.people.find(x=>x.id===m.pid))throw new Error();G={step:'pin',rid:m.rid,room};enterAs(m.pid)}
-    catch(x){store.set(ME,null);renderG();gsay('That room changed. Enter the room code again.','err')}}
+  if(b.id==='switch')toRoomStep();
+  if(b.dataset.me!==undefined){const m=ids.all()[+b.dataset.me];if(!m)return;gsay('Opening…');G={step:'room',rid:m.rid,pid:m.pid};if(await loadMe())go('lobby')}
 });
-$('hb').addEventListener('focusin',e=>{if(e.target.classList.contains('pin'))paintOtp(e.target)});
-$('hb').addEventListener('focusout',e=>{if(e.target.classList.contains('pin'))paintOtp(e.target)});
 /* keep the room fresh: new wishes, joins, the draw */
 setInterval(async()=>{if(G.step==='lobby'&&!document.hidden&&document.activeElement?.id!=='myWish'){if(await loadMe(true))paintLobby()}},15000);
 
@@ -670,7 +667,7 @@ const saveKeys=()=>store.set(KEYS,keys);
 
 function renderChips(){
   const list=mine();
-  $('chips').innerHTML=list.length?list.map(({rid})=>`<button type="button" class="chip${rid===cur?' on':''}" data-room="${rid}">${esc(rooms[rid].name||'Untitled')}</button>`).join('')+`<button type="button" class="chip new" data-new="">+ New room</button><button type="button" class="chip" data-open="">Open a room</button>`:'';
+  $('chips').innerHTML=list.length?list.map(({rid})=>`<button type="button" class="chip${rid===cur?' on':''}" data-room="${rid}">${esc(rooms[rid].name||'Untitled')}${rooms[rid].draft?'<small class="dtag">Draft</small>':''}</button>`).join('')+`<button type="button" class="chip new" data-new="">+ New room</button><button type="button" class="chip" data-open="">Open a room</button>`:'';
 }
 function renderRoom(full){
   const R=rooms[cur],box=$('room');$('nav').hidden=!R;
@@ -679,7 +676,7 @@ function renderRoom(full){
   const n=R.people.length,d=R.drawn,joined=new Set(R.joined||[]);
   const jn=R.people.filter(p=>joined.has(p.id)).length,wn=R.people.filter(p=>(R.wishes||{})[p.id]).length;
   if(full||!$('rName')){
-    box.innerHTML=`<div class="stepper" id="stp"></div><div class="rcols"><div class="rleft">
+    box.innerHTML=`<div class="rbar"><span id="badge"></span><span class="saved ok" id="saved">${savedTx(R)}</span></div><div class="stepper" id="stp"></div><div class="rcols"><div class="rleft">
       <section class="panel"><h3>Room details</h3><input class="rname" id="rName" maxlength="40" aria-label="Room name" value="${esc(R.name)}">
       <div class="grid2"><label>Gift budget<span class="peso"><span>₱</span><input id="rBudget" inputmode="numeric" maxlength="7" placeholder="500" value="${esc(R.budget)}"></span></label><label>Exchange date<input id="rDate" type="date" value="${esc(R.date)}"></label></div></section>
       <div id="top"></div><div id="dr"></div></div>
@@ -687,21 +684,25 @@ function renderRoom(full){
       <form class="addBox" id="addForm" autocomplete="off"><label for="nName">Add names <small>One per line, or paste a whole list</small></label><textarea id="nName" rows="3" placeholder="carl&#10;norraine&#10;jony" spellcheck="false"></textarea><div class="addRow"><span class="msg" id="addHint" aria-live="polite"></span><button type="submit" class="solid" id="addBtn">Add names</button></div></form>
       <div class="list" id="list"></div></div></div>`;
   }
-  const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Share the code',jn>0,`${jn} of ${n} joined`],['Draw names',d,d?'Fair draw done':'When you\'re ready']];
+  $('badge').outerHTML=`<span id="badge" class="badge ${R.draft?'draft':d?'drawn':'live'}">${R.draft?'Draft':d?'Names drawn':'Published'}</span>`;
+  const steps=[['Add names',n>=3,n<3?`${n} of 3 minimum`:`${n} people`],['Publish & share',!R.draft,R.draft?'Still a draft':`${jn} of ${n} joined`],['Draw names',d,d?'Fair draw done':'When you\'re ready']];
   const curStep=steps.findIndex(s=>!s[1]);
   $('stp').innerHTML=steps.map((s,i)=>`<div class="st${s[1]?' done':i===curStep?' on':''}"><span class="num">${s[1]?'<svg viewBox="0 0 16 16" width="14" height="14"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':i+1}</span><span><b>${s[0]}</b><small>${esc(s[2])}</small></span></div>`).join('');
   $('cnt').textContent=n;
   const bar=(l,v)=>`<div class="bar2"><div class="bl"><span>${l}</span><b>${v} of ${n}</b></div><div class="track"><i style="width:${n?Math.round(v/n*100):0}%"></i></div></div>`;
   $('prog').innerHTML=n?bar('Joined',jn)+bar('Wish lists',wn):'';
-  $('top').innerHTML=`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button></div>`;
+  $('top').innerHTML=R.draft
+    ?`<div class="codeBox draft"><small>Draft · only you can see it</small><b>Not open to your group yet</b><p>Add the names and set the budget and date. Everything saves as you go. Publish when you're ready, and you can still edit names until you draw.</p><button type="button" id="pubBtn"${n<3?' disabled':''}>Publish room</button>${n<3?'<span class="cbHint">Add at least 3 names to publish.</span>':''}</div>`
+    :`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button>${d?'':'<button type="button" class="cbLink" id="unpub">Move back to draft</button>'}</div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):'Not joined yet'}</div></div>
-    ${j?`<button type="button" class="sb" data-reset="${esc(p.id)}">Reset PIN</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
+    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
+    ${j?`<button type="button" class="sb unl" data-reset="${esc(p.id)}" title="Let ${esc(p.name)} link a different phone">Unlock</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
     :'<div class="empty">No names yet. Type them above, one per line.</div>';
   $('list').insertAdjacentHTML('beforeend',n&&!d?'<p class="editTip">Spelled a name wrong? Tap it to fix it.</p>':'');
   $('dr').innerHTML=d
     ?`<div class="fair${justDrew?' pop':''}"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
+    :R.draft?''
     :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
   $('undo').disabled=!d;justDrew=false;
 }
@@ -730,23 +731,24 @@ async function call(action,extra,okMsg,wait=0){
 }
 async function newRoom(name){
   try{const r=await api('create',{name:name||'New room',budget:'500'});
-    keys.push({rid:r.rid,key:r.key});saveKeys();rooms[r.rid]=r.room;pick(r.rid);
+    keys.push({rid:r.rid,key:r.key});saveKeys();rooms[r.rid]=r.room;pick(r.rid);say("Draft saved. Add the names, then publish when you're ready.");
     if(!name){$('rName').select();$('rName').focus()}else $('nName').focus()}
   catch(e){say(e.message,true)}
 }
 const timers={};
-function later(field,val){const rid=cur;clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val})}catch(e){say(e.message,true)}},600)}
+const savedTx=R=>R&&R.draft?'Draft saved':'All changes saved';
+function setSaved(t,cls){const el=$('saved');if(el){el.textContent=t;el.className='saved'+(cls?' '+cls:'')}}
+function later(field,val){const rid=cur;setSaved('Saving…');clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val});if(rid===cur)setSaved(savedTx(rooms[rid]),'ok')}catch(e){if(rid===cur)setSaved('Not saved','err');say(e.message,true)}},600)}
 function invite(R){
   const info=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange: ${fmtDate(R.date)}`:''].filter(Boolean).join(' · ');
   return `🎁 Secret Saint Nicholas: ${R.name}${info?'\n'+info:''}
 
 How to join:
 1. Open ${LINK}=${cur}
-2. Type your name
-3. Make a 4-digit PIN (don't share it!)
-4. Add your wish list
+2. Type your name and confirm it's you
+3. Add your wish list
 
-After the draw, open the link again and enter your PIN to see who you got. Keep it a secret! 🤫
+Use your own phone: your pick opens only on the phone you join with. After the draw, open the link again to see who you got. Keep it a secret! 🤫
 
 Room code, if asked: ${cur}`;
 }
@@ -769,11 +771,13 @@ $('room').addEventListener('click',async e=>{
   if(b.dataset.open!==undefined){openDlg();return}
   const R=rooms[cur];
   if(b.id==='draw'){const n=R.people.length;startShuffle(R);justDrew=true;const ok=await call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`,reduce?0:1500);clearInterval(shufT);if(ok)confetti();return}
+  if(b.id==='pubBtn'){b.disabled=true;if(await call('update',{draft:false},'Published! Now copy the invite and send it to your group.'))confetti();return}
+  if(b.id==='unpub'){confirmTap('unpub',b,'Tap again to move back to draft',()=>call('update',{draft:true},"Moved back to draft. Your group can't open the room until you publish again."));return}
   if(b.id==='cpCode'){copyOr(cur,'Room code','Room code copied.');return}
   if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
   if(b.dataset.edit){startEdit(b.dataset.edit);return}
   if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
-  if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name}'s PIN was reset. They can log in and make a new one.`))}
+  if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name} is unlocked. They can type their name on any phone to link it again. They'll see that you unlocked it.`))}
 });
 /* add many names at once: one per line (commas work too) */
 const capName=s=>s===s.toLowerCase()?s.replace(/(^|[\s'-])(\p{L})/gu,(m,a,b)=>a+b.toUpperCase()):s;
@@ -876,9 +880,9 @@ const code0=joinCode(location.hash);
 view(location.hash==='#organize'?'org':(location.hash==='#join'||code0)?'join':store.get('snd-view','join'));
 
 renderG();render(true);loadAll();
-const s0=sess.get();
-if(s0&&(!code0||s0.rid===code0))loadMe(true).then(ok=>{if(ok){if(G.wish===undefined)G.wish='';go('lobby')}else if(code0)openFromLink(code0)});
-else if(code0)openFromLink(code0);
+// Back again? Open the room you joined straight away.
+if(code0)openFromLink(code0);
+else if(ids.all().length===1&&!$('stage').classList.contains('org')){const m=ids.all()[0];G={step:'room',rid:m.rid,pid:m.pid};loadMe(true).then(ok=>{if(ok)go('lobby')})}
 }
 </script>
 </body>

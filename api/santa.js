@@ -1,7 +1,8 @@
 // St. Nick Picks: the one API route.
-// Everything secret (who got whom, PINs) stays on this server. The browser
-// only ever receives the public room details and, after a correct PIN, that
-// one person's own pick.
+// Everything secret (who got whom) stays on this server. Each name locks to the
+// first phone that opens it: that phone gets a private key, and only that key
+// can ask for that one person's pick. Nobody else, the organizer included,
+// can see it.
 import { Redis } from '@upstash/redis';
 import { createClient } from 'redis';
 import crypto from 'node:crypto';
@@ -51,39 +52,23 @@ const db = {
     if (TCP_URL) return (await (await tcp()).hSetNX(k, f, v)) ? 1 : 0;
     const m = hmap(k); if (m.has(f)) return 0; m.set(f, v); return 1;
   },
-  async incr(k) {
-    if (rest || TCP_URL) {
-      const c = rest || (await tcp());
-      const n = await c.incr(k);
-      if (n === 1) await c.expire(k, LOCK_SECONDS);
-      return n;
-    }
-    const n = Number(mem.get(k) || 0) + 1; mem.set(k, n); return n;
-  }
+  async hincr(k, f) { if (rest) return rest.hincrby(k, f, 1); if (TCP_URL) return (await tcp()).hIncrBy(k, f, 1); const m = hmap(k); const n = Number(m.get(f) || 0) + 1; m.set(f, String(n)); return n; }
 };
 
-const LOCK_SECONDS = 15 * 60, MAX_TRIES = 5, MAX_PEOPLE = 60;
+const MAX_PEOPLE = 60, WISH_MAX = 300;
 const AB = '23456789ABCDEFGHJKMNPQRSTUVWXYZ';
 const mk = n => Array.from(crypto.randomBytes(n), b => AB[b % AB.length]).join('');
 const sha = s => crypto.createHash('sha256').update(String(s)).digest('hex');
 const text = (s, n) => String(s ?? '').replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const norm = s => text(s, 60).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 const code = s => String(s ?? '').toUpperCase().replace(/[^0-9A-Z]/g, '');
-const fail = (status, message) => { const e = new Error(message); e.status = status; throw e; };
+const fail = (status, message, extra) => { const e = new Error(message); e.status = status; e.extra = extra; throw e; };
+const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(String(b)); return x.length === y.length && crypto.timingSafeEqual(x, y); };
 
-// Same PIN rules the page shows.
-const KEYPAD = ['2580', '0852', '1470', '0741', '3690', '0963', '1379', '9731', '7913', '3197'];
-function pinOk(p) {
-  if (!/^\d{4}$/.test(p)) return false;
-  const d = [...p].map(Number);
-  const up = d.every((x, i) => !i || x === (d[i - 1] + 1) % 10);
-  const dn = d.every((x, i) => !i || x === (d[i - 1] + 9) % 10);
-  return !/^(\d)\1{3}$/.test(p) && !up && !dn && !/^(\d\d)\1$/.test(p) && !/(\d).*\1.*\1/.test(p) && !KEYPAD.includes(p);
-}
-const hashPin = (pin, salt) => crypto.scryptSync(pin, salt, 32).toString('hex');
-
-const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, pins: r => `pins:${r}`, wish: r => `wish:${r}`, tries: (r, p) => `tries:${r}:${p}`, sess: t => `sess:${t}` };
-const SESSION_SECONDS = 12 * 60 * 60, WISH_MAX = 300;
+// dev: which phone holds each name (a hash of its key, and when it was linked).
+// unl: how many times the organizer unlocked a name, shown to that person.
+// pins: only from the old PIN version, removed with the room.
+const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, pins: r => `pins:${r}` };
 
 async function load(rid) {
   const raw = await db.get(K.room(code(rid)));
@@ -91,20 +76,15 @@ async function load(rid) {
   return typeof raw === 'string' ? JSON.parse(raw) : raw;
 }
 const save = (rid, room) => db.set(K.room(rid), JSON.stringify(room));
-const pub = (room, joined, wishes = {}) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, joined, wishes });
-async function full(rid, room) { return pub(room, await db.hkeys(K.pins(rid)), await db.hgetall(K.wish(rid))); }
-// A login session, valid until the PIN is reset or 12 hours pass.
-async function startSession(rid, pid) {
-  const token = mk(24), stored = String(await db.hget(K.pins(rid), pid) || '');
-  await db.set(K.sess(token), JSON.stringify({ rid, pid, salt: stored.split(':')[0] }), SESSION_SECONDS);
-  return token;
-}
-async function session(rid, token) {
-  const raw = token ? await db.get(K.sess(code(token))) : null;
-  const s = raw ? JSON.parse(raw) : null;
-  const stored = s && s.rid === rid ? String(await db.hget(K.pins(rid), s.pid) || '') : '';
-  if (!s || !stored || stored.split(':')[0] !== s.salt) fail(401, 'Please log in again with your PIN.');
-  return s.pid;
+const pub = (room, joined, wishes = {}) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, draft: !!room.draft, joined, wishes });
+async function full(rid, room) { return pub(room, await db.hkeys(K.dev(rid)), await db.hgetall(K.wish(rid))); }
+const isOpen = room => { if (room.draft) fail(423, "This room isn't open yet. Your organizer is still setting it up."); };
+// Check that this phone's key is the one linked to this name.
+async function holder(rid, room, pid, token) {
+  const p = person(room, pid), raw = await db.hget(K.dev(rid), p.id);
+  const d = raw ? JSON.parse(raw) : null;
+  if (!d || !token || !same(d.h, sha(code(token)))) fail(401, 'This phone is no longer linked to your name. Type your name again to link it.');
+  return { p, at: d.t };
 }
 function admin(room, key) { if (!key || sha(key) !== room.admin) fail(403, 'Only the organizer can do that.'); }
 function person(room, pid) { const p = room.people.find(x => x.id === pid); if (!p) fail(404, "That name isn't in this room."); return p; }
@@ -147,13 +127,14 @@ async function act(b) {
     case 'create': {
       let id; do id = mk(6); while (await db.get(K.room(id)));
       const key = mk(20);
-      const room = { name: text(b.name, 40) || 'New room', budget: text(b.budget, 7).replace(/\D/g, ''), date: text(b.date, 10), people: [], drawn: false, created: Date.now(), admin: sha(key) };
+      const room = { name: text(b.name, 40) || 'New room', budget: text(b.budget, 7).replace(/\D/g, ''), date: text(b.date, 10), people: [], drawn: false, draft: true, created: Date.now(), admin: sha(key) };
       await save(id, room);
       return { rid: id, key, room: pub(room, [], {}) };
     }
     case 'get': {
-      const room = await load(rid);
-      return { room: await full(rid, room), isAdmin: !!b.key && sha(b.key) === room.admin };
+      const room = await load(rid), isAdmin = !!b.key && sha(b.key) === room.admin;
+      if (!isAdmin) isOpen(room);
+      return { room: await full(rid, room), isAdmin };
     }
     case 'update': {
       const room = await load(rid); admin(room, b.key);
@@ -163,14 +144,20 @@ async function act(b) {
       if (b.people !== undefined) {
         if (room.drawn) fail(409, 'Undo the draw before changing names.');
         const next = cleanPeople(b.people), keep = new Set(next.map(p => p.id));
-        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.pins(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.del(K.tries(rid, p.id)); }
+        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.dev(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.hdel(K.unl(rid), p.id); }
         room.people = next;
+      }
+      if (b.draft !== undefined) {
+        if (b.draft && room.drawn) fail(409, 'Undo the draw before moving the room back to draft.');
+        if (!b.draft && room.people.length < 3) fail(400, 'Add at least 3 names before you publish.');
+        room.draft = !!b.draft;
       }
       await save(rid, room);
       return { room: await full(rid, room) };
     }
     case 'draw': {
       const room = await load(rid); admin(room, b.key);
+      if (room.draft) fail(409, 'Publish the room before you draw.');
       if (room.drawn) fail(409, 'Names are already drawn.');
       if (room.people.length < 3) fail(400, 'Add at least 3 people to draw.');
       const ids = room.people.map(p => p.id), pairs = drawPairs(ids);
@@ -187,51 +174,35 @@ async function act(b) {
       return { room: await full(rid, room) };
     }
     case 'reset': {
+      // Unlock a name so its owner can link a new phone. The owner sees how many times this happened.
       const room = await load(rid); admin(room, b.key); const p = person(room, b.pid);
-      await db.hdel(K.pins(rid), p.id); await db.del(K.tries(rid, p.id));
+      if (await db.hget(K.dev(rid), p.id)) { await db.hdel(K.dev(rid), p.id); await db.hincr(K.unl(rid), p.id); }
       return { room: await full(rid, room) };
     }
     case 'delete': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.room(rid), K.pairs(rid), K.pins(rid), K.wish(rid));
+      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.pins(rid));
       return { ok: true };
     }
-    case 'status': {
-      const room = await load(rid); const p = person(room, b.pid);
-      return { hasPin: !!(await db.hget(K.pins(rid), p.id)) };
-    }
-    case 'setpin': {
-      const room = await load(rid); const p = person(room, b.pid);
-      const pin = String(b.pin ?? '');
-      if (!pinOk(pin)) fail(400, 'That PIN is too easy to guess. Pick one that passes every rule.');
-      const salt = mk(16);
-      const won = await db.hsetnx(K.pins(rid), p.id, `${salt}:${hashPin(pin, salt)}`);
-      if (!won) fail(409, 'Someone already set a PIN for this name. If it was not you, tell your organizer.');
-      return { token: await startSession(rid, p.id) };
-    }
-    case 'login': {
-      const room = await load(rid); const p = person(room, b.pid);
-      const tk = K.tries(rid, p.id);
-      if (Number((await db.get(tk)) || 0) >= MAX_TRIES) fail(429, 'Too many wrong PINs. Wait 15 minutes, or ask your organizer to reset your PIN.');
-      const stored = await db.hget(K.pins(rid), p.id);
-      if (!stored) fail(409, 'No PIN yet. Create one first.');
-      const [salt, hash] = String(stored).split(':');
-      const given = Buffer.from(hashPin(String(b.pin ?? ''), salt), 'hex'), want = Buffer.from(hash, 'hex');
-      if (given.length !== want.length || !crypto.timingSafeEqual(given, want)) {
-        const n = await db.incr(tk), left = MAX_TRIES - n;
-        fail(401, left > 0 ? `Wrong PIN. ${left} ${left === 1 ? 'try' : 'tries'} left.` : 'Too many wrong PINs. Wait 15 minutes, or ask your organizer to reset your PIN.');
+    case 'claim': {
+      // First phone to open a name keeps it.
+      const room = await load(rid); isOpen(room); const p = person(room, b.pid);
+      const token = mk(24);
+      const won = await db.hsetnx(K.dev(rid), p.id, JSON.stringify({ h: sha(token), t: Date.now() }));
+      if (!won) {
+        const d = JSON.parse((await db.hget(K.dev(rid), p.id)) || '{}');
+        fail(409, `${p.name} is already open on another phone. If that wasn't you, ask your organizer to unlock your name.`, { at: d.t || 0 });
       }
-      await db.del(tk);
-      return { token: await startSession(rid, p.id) };
+      return { token };
     }
     case 'me': {
-      const room = await load(rid); const pid = await session(rid, b.token); person(room, pid);
-      return { pid, to: room.drawn ? await pickFor(rid, room, pid) : null, room: await full(rid, room) };
+      const room = await load(rid); isOpen(room); const { p, at } = await holder(rid, room, b.pid, b.token);
+      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), to: room.drawn ? await pickFor(rid, room, p.id) : null, room: await full(rid, room) };
     }
     case 'wish': {
-      const room = await load(rid); const pid = await session(rid, b.token); person(room, pid);
+      const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);
       const t = String(b.text ?? '').replace(/\r/g, '').replace(/[\u0000-\u0009\u000b-\u001f\u007f]/g, '').split('\n').map(l => l.trim()).filter(Boolean).slice(0, 8).join('\n').slice(0, WISH_MAX);
-      if (t) await db.hset(K.wish(rid), pid, t); else await db.hdel(K.wish(rid), pid);
+      if (t) await db.hset(K.wish(rid), p.id, t); else await db.hdel(K.wish(rid), p.id);
       return { room: await full(rid, room) };
     }
     default: fail(400, 'Unknown action.');
@@ -248,6 +219,6 @@ export default async function handler(req, res) {
     res.status(200).json(await act(body || {}));
   } catch (e) {
     if (!e.status) console.error(e);
-    res.status(e.status || 500).json({ error: e.status ? e.message : 'Something went wrong. Try again.' });
+    res.status(e.status || 500).json(Object.assign({ error: e.status ? e.message : 'Something went wrong. Try again.' }, e.status ? e.extra : null));
   }
 }
