@@ -976,18 +976,31 @@ ${R.mode==='org'?`4️⃣ Wait for the draw. Then tap the same link and open you
 
 Room code: ${cur}`;
 }
-// Copy right inside the tap, the way that also works in Messenger, Facebook and other in-app browsers.
-function copyNow(t){
-  try{const a=document.createElement('textarea'),f=document.activeElement;a.value=t;a.setAttribute('readonly','');
-    a.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px';
-    document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();
-    if(f&&f.focus)f.focus({preventScroll:true});return ok}
-  catch(e){return false}
+// Copy right inside the tap. It uses two ways at once, because some phones and in-app browsers
+// (Messenger, Facebook, Instagram) say "copied" with one way but really keep the old clipboard.
+function copyExec(t){
+  const sel=getSelection(),prev=document.activeElement,m=document.createElement('span');
+  m.textContent=t;
+  m.style.cssText='all:unset;position:fixed;top:0;left:0;clip:rect(0,0,0,0);white-space:pre;-webkit-user-select:text;user-select:text;font-size:16px';
+  // Whatever the browser thinks is selected, the copy carries exactly this text.
+  const put=e=>{try{e.clipboardData.setData('text/plain',t);e.preventDefault()}catch(_){}};
+  document.addEventListener('copy',put,true);document.body.appendChild(m);
+  let ok=false;
+  try{const r=document.createRange();r.selectNodeContents(m);sel.removeAllRanges();sel.addRange(r);ok=document.execCommand('copy')}catch(e){}
+  document.removeEventListener('copy',put,true);try{sel.removeAllRanges()}catch(e){}m.remove();
+  if(prev&&prev.focus&&prev!==document.body)prev.focus({preventScroll:true});
+  return ok;
+}
+async function copyText(t){
+  let modern=null;
+  // Start the modern copy first, while the tap still counts, then the classic one.
+  try{if(navigator.clipboard&&navigator.clipboard.writeText)modern=navigator.clipboard.writeText(t).then(()=>true,()=>false)}catch(e){}
+  const classic=copyExec(t);
+  return (modern?await modern:false)||classic;
 }
 function flash(btn,label){const el=btn&&(btn.querySelector('.cpI')||btn);if(!el)return;if(!btn.dataset.lbl)btn.dataset.lbl=el.textContent;el.textContent=label;btn.classList.add('copied');clearTimeout(btn._t);btn._t=setTimeout(()=>{el.textContent=btn.dataset.lbl;delete btn.dataset.lbl;btn.classList.remove('copied')},2200)}
 async function copyOr(text,title,okMsg,btn){
-  let ok=copyNow(text);
-  if(!ok&&navigator.clipboard){try{await navigator.clipboard.writeText(text);ok=true}catch(e){}}
+  const ok=await copyText(text);
   if(ok){say(okMsg);flash(btn,'Copied ✓');return}
   {dlg(`<h3 id="dT">${esc(title)}</h3><p>Copy this text.</p><textarea id="cpT" readonly>${esc(text)}</textarea><button type="button" class="solid wide" id="dDone">Done</button>`,'cpT');$('cpT').select()}
 }
