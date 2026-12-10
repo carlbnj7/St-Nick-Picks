@@ -737,8 +737,18 @@ async function newRoom(name){
 const timers={};
 function later(field,val){const rid=cur;clearTimeout(timers[field]);timers[field]=setTimeout(async()=>{try{await api('update',{rid,key:keyOf(rid),[field]:val})}catch(e){say(e.message,true)}},600)}
 function invite(R){
-  const bits=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange day: ${fmtDate(R.date)}`:''].filter(Boolean).join('\n');
-  return `St. Nick Picks: Secret Saint Nicholas time! You're in: ${R.name}\n${bits}\n\n1. Open ${LINK}=${cur}\n2. If it asks, enter room code: ${cur}\n3. Type your name: ${R.people.map(p=>p.name).join(', ')}\n4. Make a 4-digit PIN.\n5. After the draw, enter your PIN to see who you got.\n\nKeep your PIN to yourself!`;
+  const info=[peso(R.budget)?`Budget: ${peso(R.budget)}`:'',R.date?`Exchange: ${fmtDate(R.date)}`:''].filter(Boolean).join(' · ');
+  return `🎁 Secret Saint Nicholas: ${R.name}${info?'\n'+info:''}
+
+How to join:
+1. Open ${LINK}=${cur}
+2. Type your name
+3. Make a 4-digit PIN (don't share it!)
+4. Add your wish list
+
+After the draw, open the link again and enter your PIN to see who you got. Keep it a secret! 🤫
+
+Room code, if asked: ${cur}`;
 }
 async function copyOr(text,title,okMsg){
   try{await navigator.clipboard.writeText(text);say(okMsg)}
