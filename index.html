@@ -395,6 +395,24 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .fair.bad{background:color-mix(in srgb,var(--red) 8%,var(--card));border-color:color-mix(in srgb,var(--red) 40%,transparent)}
 .fair.bad .ok{background:var(--red)}
 .fair .bar2{margin:10px 0 0}
+.codeBox .code small{display:flex;align-items:center;gap:8px}
+.cpI{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3)}
+.cpI::before{content:"";width:11px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='white' stroke-width='1.8'%3E%3Crect x='5' y='5' width='9' height='9' rx='2'/%3E%3Cpath d='M11 5V3.5A1.5 1.5 0 0 0 9.5 2h-6A1.5 1.5 0 0 0 2 3.5v6A1.5 1.5 0 0 0 3.5 11H5'/%3E%3C/svg%3E") center/contain no-repeat}
+.code.copied .cpI{background:#fff;color:var(--green);border-color:#fff}.code.copied .cpI::before{display:none}
+.code.copied strong span{background:rgba(255,255,255,.3)}
+#inv.copied{background:var(--green);border-color:var(--green);color:#fff}
+/* name search */
+.sugg{list-style:none;margin:8px 0 0;padding:6px;background:var(--card);border:1.5px solid var(--line);border-radius:20px;box-shadow:0 18px 40px -18px rgba(120,20,30,.35);max-height:304px;overflow:auto;animation:rise .2s ease-out}
+.sugg li{display:flex;align-items:center;gap:10px;min-height:48px;padding:6px 10px;border-radius:14px;cursor:pointer;font-size:15px}
+.sugg li:hover{background:var(--soft)}
+.sugg li.on{background:var(--soft);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--red) 40%,transparent)}
+.sugg .nmx{flex:1;overflow-wrap:anywhere;line-height:1.3}
+.sugg .nmx b{color:var(--red);font-weight:700}
+.sugg .tg{font-size:11px;font-weight:600;color:var(--mute);background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.sugg .tg.me{color:var(--green);border-color:color-mix(in srgb,var(--green) 35%,transparent)}
+.sugg li.none{cursor:default;color:var(--mute);justify-content:center;font-size:14px}
+.sugg li.none:hover{background:none}
+@media(prefers-reduced-motion:reduce){.sugg{animation:none}}
 </style>
 </head>
 <body>
@@ -565,8 +583,8 @@ function renderG(){
       <form class="row2" id="fRoom" autocomplete="off"><input id="gRid" class="caps" placeholder="Room code" maxlength="8" aria-label="Room code" spellcheck="false"><button class="solid" type="submit">Enter</button></form>
       ${mine.length?`<div class="again"><small>Open your room again</small><div class="chips">${mine.map((m,i)=>`<button type="button" class="chip" data-me="${i}"><b>${esc(m.name)}</b> · ${esc(m.room)}</button>`).join('')}</div></div>`:''}<p class="msg" id="gm" role="status"></p>`;
   }else if(G.step==='name'){
-    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Type your name the way your organizer wrote it.</p>
-      <form class="row2" id="fName" autocomplete="off"><input id="gName" placeholder="Your name" maxlength="30" aria-label="Your name"><button class="solid" type="submit">Next</button></form>
+    H.innerHTML=`${stepsHtml(1)}<h1>${esc(R.name)}</h1>${heroMeta(R)}<p class="lead">Start typing your name, then tap it in the list.</p>
+      <form id="fName" autocomplete="off"><div class="row2"><input id="gName" placeholder="Start typing your name" maxlength="30" aria-label="Your name" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="nameList" spellcheck="false" data-gramm="false" data-enable-grammarly="false"><button class="solid" type="submit">Next</button></div><ul id="nameList" class="sugg" role="listbox" aria-label="Matching names" hidden></ul></form>
       <button type="button" class="link" data-go="room">Use a different room code</button><p class="msg${G.note?' err':''}" id="gm" role="status">${esc(G.note||'')}</p>`;
     G.note='';
   }else if(G.step==='confirm'){
@@ -660,23 +678,57 @@ async function saveWish(text,msgId){
   try{const r=await api('wish',{rid:G.rid,pid:G.pid,token:me.token,text});G.room=r.room;G.wish=r.room.wishes?.[G.pid]||'';if(rooms[G.rid])refresh(G.rid);return true}
   catch(e){const m=$(msgId);if(m){m.textContent=e.message;m.className='msg err'}if(e.status===401)loadMe();return false}
 }
+/* name search: matching names drop down as you type */
+const sug={items:[],i:-1};
+function nameMatches(q){
+  const n=norm(q);if(!n)return [];
+  const score=p=>{const k=norm(p.name);return k===n?0:k.startsWith(n)?1:k.split(' ').some(w=>w.startsWith(n))?2:k.includes(n)?3:9};
+  return G.room.people.map(p=>[score(p),p]).filter(x=>x[0]<9).sort((a,b)=>a[0]-b[0]||a[1].name.localeCompare(b[1].name)).slice(0,6).map(x=>x[1]);
+}
+function markMatch(name,q){const t=q.trim(),i=t?name.toLowerCase().indexOf(t.toLowerCase()):-1;return i<0?esc(name):esc(name.slice(0,i))+'<b>'+esc(name.slice(i,i+t.length))+'</b>'+esc(name.slice(i+t.length))}
+function paintSugg(keep){
+  const inp=$('gName'),ul=$('nameList');if(!inp||!ul)return;
+  const q=inp.value;if(!keep){sug.items=nameMatches(q);sug.i=sug.items.length?0:-1}
+  if(!q.trim()||document.activeElement!==inp){ul.hidden=true;inp.setAttribute('aria-expanded','false');inp.removeAttribute('aria-activedescendant');return}
+  const joined=new Set(G.room.joined||[]),here=new Set(ids.all().filter(x=>x.rid===G.rid).map(x=>x.pid));
+  ul.innerHTML=sug.items.length?sug.items.map((p,i)=>{const k=G.room.people.indexOf(p);return `<li role="option" id="opt${i}" data-pid="${esc(p.id)}" aria-selected="${i===sug.i}" class="${i===sug.i?'on':''}"><span class="ava sm"><i style="background:${tones[k%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i></span><span class="nmx">${markMatch(p.name,q)}</span>${here.has(p.id)?'<small class="tg me">On this phone</small>':joined.has(p.id)?'<small class="tg">Already joined</small>':''}</li>`}).join('')
+    :'<li class="none" role="presentation">No one by that name in this room</li>';
+  ul.hidden=false;inp.setAttribute('aria-expanded','true');
+  if(sug.i>=0)inp.setAttribute('aria-activedescendant','opt'+sug.i);else inp.removeAttribute('aria-activedescendant');
+  ul.querySelector('li.on')?.scrollIntoView({block:'nearest'});
+}
+async function pickName(p){
+  const inp=$('gName');if(inp){inp.value=p.name;$('nameList').hidden=true}
+  G.pid=p.id;
+  if(ids.get(G.rid,p.id)){gsay('Opening…');G.wish=undefined;if(await loadMe())go('lobby');return}
+  go('confirm');
+}
+$('hb').addEventListener('keydown',e=>{
+  if(e.target.id!=='gName')return;const ul=$('nameList');
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){if(ul.hidden||!sug.items.length)return;e.preventDefault();const n=sug.items.length;sug.i=(sug.i+(e.key==='ArrowDown'?1:n-1))%n;paintSugg(true)}
+  if(e.key==='Escape'&&!ul.hidden){e.preventDefault();ul.hidden=true;e.target.setAttribute('aria-expanded','false')}
+});
+$('hb').addEventListener('pointerdown',e=>{if(e.target.closest('#nameList'))e.preventDefault()});
+$('hb').addEventListener('click',e=>{const li=e.target.closest('#nameList li[data-pid]');if(li){const p=G.room.people.find(x=>x.id===li.dataset.pid);if(p)pickName(p)}});
+$('hb').addEventListener('focusin',e=>{if(e.target.id==='gName')paintSugg()});
+$('hb').addEventListener('focusout',e=>{if(e.target.id==='gName')setTimeout(()=>paintSugg(true),120)});
 $('hb').addEventListener('submit',async e=>{
   e.preventDefault();const id=e.target.id;
   if(id==='fRoom')openRoom($('gRid').value);
   if(id==='fName'){
     const n=norm($('gName').value);if(!n)return;
+    if(!$('nameList').hidden&&sug.items[sug.i]){pickName(sug.items[sug.i]);return}
     const ps=G.room.people;let p=ps.find(x=>norm(x.name)===n);
     if(!p){const near=ps.filter(x=>norm(x.name).startsWith(n)||norm(x.name).split(' ')[0]===n.split(' ')[0]);if(near.length===1)p=near[0]}
     if(!p){gsay("That name isn't in this room. Type it the way your organizer wrote it.",'err');return}
-    G.pid=p.id;
-    if(ids.get(G.rid,p.id)){gsay('Opening…');G.wish=undefined;if(await loadMe())go('lobby');return}
-    go('confirm');
+    pickName(p);
   }
   if(id==='fWish'){if(await saveWish($('wishIn').value,'gm'))go('lobby')}
   if(id==='fMy'){const m=$('wm');m.textContent='Saving…';m.className='msg';if(await saveWish($('myWish').value,'wm')){paintLobby();m.textContent='Saved!';m.className='msg ok'}}
 });
 $('hb').addEventListener('input',e=>{
   if(e.target.id==='myWish'){const m=$('wm');m.textContent='Not saved yet';m.className='msg'}
+  if(e.target.id==='gName')paintSugg();
 });
 $('hb').addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
@@ -736,7 +788,7 @@ function renderRoom(full){
   $('prog').innerHTML=n?bar('Joined',jn)+bar('Wish lists',wn):'';
   $('top').innerHTML=R.draft
     ?`<div class="codeBox draft"><small>Draft · only you can see it</small><b>Not open to your group yet</b><p>Add the names and set the budget and date. Everything saves as you go. Publish when you're ready, and you can still edit names until you draw.</p><button type="button" id="pubBtn"${n<3?' disabled':''}>Publish room</button>${n<3?'<span class="cbHint">Add at least 3 names to publish.</span>':''}</div>`
-    :`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button>${d?'':'<button type="button" class="cbLink" id="unpub">Move back to draft</button>'}</div>`;
+    :`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code <span class="cpI">Copy</span></small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button>${d?'':'<button type="button" class="cbLink" id="unpub">Move back to draft</button>'}</div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
     <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet')+((R.confirmed||[]).includes(p.id)?' · confirmed':''):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
@@ -800,9 +852,20 @@ Use your own phone and open the link the same way each time. Your pick opens onl
 
 Room code, if asked: ${cur}`;
 }
-async function copyOr(text,title,okMsg){
-  try{await navigator.clipboard.writeText(text);say(okMsg)}
-  catch(x){dlg(`<h3 id="dT">${esc(title)}</h3><p>Copy this text.</p><textarea id="cpT" readonly>${esc(text)}</textarea><button type="button" class="solid wide" id="dDone">Done</button>`,'cpT');$('cpT').select()}
+// Copy right inside the tap, the way that also works in Messenger, Facebook and other in-app browsers.
+function copyNow(t){
+  try{const a=document.createElement('textarea'),f=document.activeElement;a.value=t;a.setAttribute('readonly','');
+    a.style.cssText='position:fixed;top:0;left:0;width:2px;height:2px;padding:0;border:0;opacity:0;font-size:16px';
+    document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);const ok=document.execCommand('copy');a.remove();
+    if(f&&f.focus)f.focus({preventScroll:true});return ok}
+  catch(e){return false}
+}
+function flash(btn,label){const el=btn&&(btn.querySelector('.cpI')||btn);if(!el)return;if(!btn.dataset.lbl)btn.dataset.lbl=el.textContent;el.textContent=label;btn.classList.add('copied');clearTimeout(btn._t);btn._t=setTimeout(()=>{el.textContent=btn.dataset.lbl;delete btn.dataset.lbl;btn.classList.remove('copied')},2200)}
+async function copyOr(text,title,okMsg,btn){
+  let ok=copyNow(text);
+  if(!ok&&navigator.clipboard){try{await navigator.clipboard.writeText(text);ok=true}catch(e){}}
+  if(ok){say(okMsg);flash(btn,'Copied ✓');return}
+  {dlg(`<h3 id="dT">${esc(title)}</h3><p>Copy this text.</p><textarea id="cpT" readonly>${esc(text)}</textarea><button type="button" class="solid wide" id="dDone">Done</button>`,'cpT');$('cpT').select()}
 }
 function openDlg(){
   dlg(`<h3 id="dT">Open a room you organize</h3><p>Paste the organizer key you saved from the other phone.</p><form id="fKey" autocomplete="off"><input id="keyIn" class="caps" placeholder="Organizer key" aria-label="Organizer key" spellcheck="false" style="margin-bottom:12px"><button type="submit" class="solid wide">Open room</button></form><p class="msg" id="km"></p>`,'keyIn');
@@ -821,8 +884,8 @@ $('room').addEventListener('click',async e=>{
   if(b.id==='draw'){const n=R.people.length;startShuffle(R);justDrew=true;const ok=await call('draw',{},`Fair draw for ${n} people: everyone gives one gift and gets one, nobody got themselves${n>3?', and no two people got each other':''}. Everyone can now see their person in the room.`,reduce?0:1500);clearInterval(shufT);if(ok)confetti();return}
   if(b.id==='pubBtn'){b.disabled=true;if(await call('update',{draft:false},'Published! Now copy the invite and send it to your group.'))confetti();return}
   if(b.id==='unpub'){confirmTap('unpub',b,'Tap again to move back to draft',()=>call('update',{draft:true},"Moved back to draft. Your group can't open the room until you publish again."));return}
-  if(b.id==='cpCode'){copyOr(cur,'Room code','Room code copied.');return}
-  if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.');return}
+  if(b.id==='cpCode'){copyOr(cur,'Room code',`Room code ${cur} copied.`,b);return}
+  if(b.id==='inv'){copyOr(invite(R),'Invite for '+R.name,'Invite copied. Paste it in your group chat.',b);return}
   if(b.dataset.edit){startEdit(b.dataset.edit);return}
   if(b.dataset.rm){const p=R.people.find(x=>x.id===b.dataset.rm);call('update',{people:R.people.filter(x=>x.id!==p.id)},`Removed ${p.name}.`);return}
   if(b.dataset.reset){const p=R.people.find(x=>x.id===b.dataset.reset);confirmTap('r'+p.id,b,'Tap again',()=>call('reset',{pid:p.id},`${p.name} is unlocked. They can type their name on any phone to link it again. They'll see that you unlocked it.`))}
