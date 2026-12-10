@@ -413,6 +413,8 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .sugg li.none{cursor:default;color:var(--mute);justify-content:center;font-size:14px}
 .sugg li.none:hover{background:none}
 @media(prefers-reduced-motion:reduce){.sugg{animation:none}}
+.pick.wait>span{display:block}
+.pick.wait #toDraw{display:block;margin-top:14px;background:var(--redg);color:#fff;border-color:#c4112a}
 </style>
 </head>
 <body>
@@ -635,7 +637,9 @@ function paintLobby(){
   const joined=new Set(R.joined||[]),wishes=R.wishes||{},toP=G.to&&R.people.find(x=>x.name===G.to);
   const trust=`<p class="trust">${lockSvg}<span>Only this phone can open your pick${G.at?` · linked ${esc(fmtWhen(G.at))}`:''}. ${G.unlocks?`<b>Your organizer unlocked your name ${G.unlocks===1?'once':G.unlocks+' times'}.</b>`:'Your organizer has never unlocked it.'}</span></p>`;
   $('pickBox').innerHTML=(!R.drawn
-    ?`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`
+    ?(keyOf(G.rid)
+      ?`<div class="pick wait"><b>Ready when you are<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>You're the organizer of this room. Draw the names on the Organize screen, and your pick will appear right here. You don't have to wait for everyone to join.</span><button type="button" class="solid" id="toDraw">Go draw names</button></div>`
+      :`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`)
     :!G.shown
     ?`<div class="pick sealed"><button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking, then open your gift.</span><button type="button" id="showPick">Reveal</button></div>`
     :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust+checkHtml(R);
@@ -746,6 +750,7 @@ $('hb').addEventListener('click',async e=>{
     try{const r=await api('confirm',{rid:G.rid,pid:G.pid,token:me.token});G.room=r.room;paintLobby();if(rooms[G.rid])refresh(G.rid)}
     catch(err){b.disabled=false;gsay(err.message,'err')}}
   if(b.id==='switch')toRoomStep();
+  if(b.id==='toDraw'){const rid=G.rid;view('org');if(rooms[rid])pick(rid);window.scrollTo({top:0});setTimeout(()=>{const d=$('draw')||$('pubBtn');if(d){d.scrollIntoView({behavior:reduce?'auto':'smooth',block:'center'});d.focus({preventScroll:true})}},150)}
   if(b.dataset.me!==undefined){const m=ids.all()[+b.dataset.me];if(!m)return;gsay('Opening…');G={step:'room',rid:m.rid,pid:m.pid};if(await loadMe())go('lobby')}
 });
 /* keep the room fresh: new wishes, joins, the draw */
