@@ -471,6 +471,103 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
 .pick.open.fresh>:nth-child(3){animation-delay:.25s}.pick.open.fresh>:nth-child(4){animation-delay:.4s}.pick.open.fresh>:nth-child(5){animation-delay:.55s}
 @keyframes rUp{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){.rays,.rbulbs i,.pick.open.fresh>*{animation:none}}
+/* ===== liquid glass layer =====
+   Frosted, see-through surfaces over a soft moving colour field. Light catches the top edge of
+   every pane, buttons have a glossy top, and red parts look like tinted glass. */
+:root{
+  --card:light-dark(rgba(255,255,255,.66),rgba(48,24,29,.58));
+  --soft:light-dark(rgba(255,255,255,.46),rgba(255,255,255,.06));
+  --line:light-dark(rgba(150,40,60,.13),rgba(255,255,255,.12));
+  --mute:light-dark(#6c5a5d,#cdb7ba);
+  --rim:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.16));
+  --hi:light-dark(rgba(255,255,255,.95),rgba(255,255,255,.2));
+  --frost:blur(26px) saturate(165%);
+  --lift:0 1px 1px rgba(120,20,40,.04),0 10px 30px -12px rgba(120,20,40,.22);
+}
+body{background-color:light-dark(#fbe7eb,#160b0e)}
+/* the colour field the glass sits on */
+body::before{content:"";position:fixed;inset:-18%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 34% at 18% 14%,light-dark(rgba(255,82,104,.55),rgba(215,25,45,.42)),transparent 70%),
+    radial-gradient(34% 30% at 84% 18%,light-dark(rgba(255,206,120,.55),rgba(190,120,30,.28)),transparent 70%),
+    radial-gradient(40% 36% at 76% 82%,light-dark(rgba(255,160,186,.6),rgba(150,30,80,.32)),transparent 70%),
+    radial-gradient(34% 30% at 12% 86%,light-dark(rgba(120,214,170,.38),rgba(20,110,70,.26)),transparent 70%),
+    radial-gradient(30% 26% at 50% 48%,light-dark(rgba(255,120,140,.25),rgba(120,20,40,.3)),transparent 70%);
+  animation:drift 38s ease-in-out infinite alternate}
+@keyframes drift{0%{transform:translate(0,0) rotate(0) scale(1)}50%{transform:translate(3%,-2%) rotate(6deg) scale(1.06)}100%{transform:translate(-3%,2%) rotate(-5deg) scale(1.02)}}
+
+/* big panes */
+.card{position:relative;background:linear-gradient(165deg,light-dark(rgba(255,255,255,.5),rgba(255,255,255,.07)),transparent 42%),var(--card);
+  -webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);
+  border:1px solid var(--rim);
+  box-shadow:inset 0 1px 0 var(--hi),inset 0 -1px 0 light-dark(rgba(255,255,255,.35),rgba(255,255,255,.04)),0 2px 6px rgba(120,20,40,.05),0 40px 90px -30px light-dark(rgba(150,20,45,.38),rgba(0,0,0,.6))}
+/* a rim of light around each pane, brighter at the top left */
+.card::after{content:"";position:absolute;inset:0;border-radius:inherit;padding:1.5px;pointer-events:none;z-index:3;
+  background:linear-gradient(140deg,light-dark(rgba(255,255,255,.95),rgba(255,255,255,.4)),rgba(255,255,255,0) 30%,rgba(255,255,255,0) 70%,light-dark(rgba(255,255,255,.7),rgba(255,255,255,.18)));
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}
+
+/* top bar: floating glass capsules */
+.brand span,.tabs{background:var(--card);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),var(--lift)}
+.tabs .ind{background:linear-gradient(180deg,rgba(255,108,124,.96),rgba(206,20,42,.96));box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 8px rgba(110,0,20,.3),0 8px 20px -6px rgba(215,25,45,.6)}
+.tabs .ind::after{content:"";position:absolute;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 50% -8%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%)}
+/* the picture melts into the glass instead of ending in a hard edge */
+.hero .art{-webkit-mask-image:linear-gradient(#000 78%,transparent);mask-image:linear-gradient(#000 78%,transparent)}
+@media(min-width:720px){body.joinview:not(.inroom) .hero .art{-webkit-mask-image:linear-gradient(90deg,#000 91%,transparent);mask-image:linear-gradient(90deg,#000 91%,transparent)}}
+:root[data-theme=dark] .hero .art,:root[data-theme=dark] body.joinview:not(.inroom) .hero .art{-webkit-mask-image:none;mask-image:none}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]) .hero .art,:root:not([data-theme=light]) body.joinview:not(.inroom) .hero .art{-webkit-mask-image:none;mask-image:none}}
+
+/* inner panes: lighter glass, no extra blur */
+.panel,.addBox,.p,.stepper .st,.lockCard,.empty,.selfInfo,.seg,.dcheck,.pick.wait,.shuffle,.codeBox.draft,.theirsGlass{border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),var(--lift)}
+.p{background:var(--card)}
+.panel,.addBox,.stepper .st,.empty,.seg,.selfInfo,.pick.wait,.shuffle{background:var(--soft)}
+.stepper .st.on{background:var(--card);border-color:color-mix(in srgb,var(--red) 55%,var(--rim));box-shadow:inset 0 1px 0 var(--hi),0 0 0 3px color-mix(in srgb,var(--red) 12%,transparent),var(--lift)}
+.dcheck{background:var(--card);border-color:color-mix(in srgb,var(--green) 40%,var(--rim))}
+.fair{background:color-mix(in srgb,var(--green) 14%,var(--card));border:1px solid color-mix(in srgb,var(--green) 40%,var(--rim));box-shadow:inset 0 1px 0 var(--hi),var(--lift)}
+.empty.first{background:var(--soft)}
+.pill{background:var(--soft);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi)}
+.pill.hot{border-color:rgba(255,255,255,.35);background:linear-gradient(180deg,#f0354b,#c8122b);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 6px 14px -6px rgba(215,25,45,.6)}
+.note{background:light-dark(rgba(255,247,222,.72),rgba(80,60,30,.42));border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),0 10px 24px -10px rgba(120,60,20,.25)}
+.note.me{background:light-dark(rgba(255,236,240,.75),rgba(90,30,40,.45))}
+.nav{background:transparent;border-top:1px solid var(--line)}
+
+/* fields: little recessed wells of glass */
+input,textarea{background:var(--soft);border:1px solid var(--rim);box-shadow:inset 0 1px 3px light-dark(rgba(120,20,40,.09),rgba(0,0,0,.3))}
+.panel .rname,.panel .grid2 input,#nName{background:var(--card)}
+input:focus,textarea:focus{background:light-dark(rgba(255,255,255,.9),rgba(60,30,36,.75));border-color:color-mix(in srgb,var(--red) 50%,var(--rim))}
+
+/* buttons */
+.chip,.sb{background:var(--soft);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),0 4px 12px -6px rgba(120,20,40,.25)}
+.chip:hover,.sb:hover{background:var(--card)}
+.chip.new{border:1px dashed color-mix(in srgb,var(--red) 40%,var(--rim))}
+.solid,.chip.on,.seg button.on,.codeBox.draft #pubBtn,.pick.wait #toDraw{position:relative;isolation:isolate;overflow:hidden;
+  background:linear-gradient(180deg,rgba(255,96,112,.97),rgba(204,18,40,.97));border:1px solid rgba(255,255,255,.4);color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -3px 8px rgba(110,0,20,.28),0 12px 26px -10px rgba(215,25,45,.7)}
+.solid::after,.chip.on::after,.seg button.on::after,.codeBox.draft #pubBtn::after,.pick.wait #toDraw::after{content:"";position:absolute;z-index:-1;inset:0;border-radius:inherit;background:radial-gradient(120% 70% at 50% -8%,rgba(255,255,255,.42),rgba(255,255,255,0) 62%);pointer-events:none}
+.solid:hover{background:linear-gradient(180deg,rgba(255,112,128,.98),rgba(214,24,46,.98))}
+/* white buttons on red glass */
+.pick button,.codeBox button:not(.code):not(.cbLink){background:linear-gradient(180deg,#fff,rgba(255,242,244,.92));border:1px solid rgba(255,255,255,.9);box-shadow:inset 0 -2px 4px rgba(215,25,45,.12),0 8px 18px -8px rgba(80,0,15,.5)}
+#inv.copied{background:linear-gradient(180deg,#2bb36a,#178a4a);color:#fff;border-color:rgba(255,255,255,.4)}
+
+/* red glass cards: pick, room code, reveal */
+.pick:not(.wait),.codeBox:not(.draft){border:1px solid rgba(255,255,255,.32);
+  background:linear-gradient(160deg,rgba(255,255,255,.26),rgba(255,255,255,0) 40%),radial-gradient(rgba(255,255,255,.1) 1.5px,transparent 2px) 0 0/22px 22px,linear-gradient(155deg,#ee3348,#a90c20);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -10px 30px rgba(90,0,15,.25),0 22px 40px -16px rgba(215,25,45,.65)}
+.theirs{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);box-shadow:inset 0 1px 0 rgba(255,255,255,.35)}
+.codeBox .code strong span{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 4px 10px -4px rgba(80,0,15,.45)}
+
+/* floating layers */
+.toast{background:light-dark(rgba(34,14,19,.74),rgba(255,255,255,.82));color:light-dark(#fff,#1d1416);-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid light-dark(rgba(255,255,255,.18),rgba(255,255,255,.9));box-shadow:inset 0 1px 0 rgba(255,255,255,.22),0 18px 44px -12px rgba(40,6,12,.45)}
+.toast.err{background:linear-gradient(180deg,rgba(240,52,74,.95),rgba(196,17,42,.95));color:#fff}
+.dim{background:light-dark(rgba(60,10,20,.28),rgba(0,0,0,.5));-webkit-backdrop-filter:blur(10px) saturate(140%);backdrop-filter:blur(10px) saturate(140%)}
+.box{position:relative;background:light-dark(rgba(255,255,255,.8),rgba(44,22,27,.82));-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),0 40px 90px -20px rgba(40,6,12,.55)}
+.sugg{background:light-dark(rgba(255,255,255,.86),rgba(44,22,27,.9));-webkit-backdrop-filter:var(--frost);backdrop-filter:var(--frost);border:1px solid var(--rim);box-shadow:inset 0 1px 0 var(--hi),0 18px 40px -14px rgba(120,20,40,.35)}
+.sugg li:hover,.sugg li.on{background:light-dark(rgba(255,255,255,.9),rgba(255,255,255,.08))}
+.track{background:light-dark(rgba(150,40,60,.12),rgba(255,255,255,.1));box-shadow:inset 0 1px 2px rgba(0,0,0,.08)}
+.track i{background:linear-gradient(180deg,#3cc47c,#178a4a);box-shadow:inset 0 1px 0 rgba(255,255,255,.45)}
+/* the colour field moves on big screens only: on phones a moving background under blurred glass costs battery */
+@media(prefers-reduced-motion:reduce),(max-width:700px){body::before{animation:none}}
+/* phones without glass support get solid panes */
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){:root{--card:light-dark(#fff,#2a191c);--soft:light-dark(#fff6f7,#331f22)}}
 </style>
 </head>
 <body>
