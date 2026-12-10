@@ -67,8 +67,9 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 
 // dev: which phone holds each name (a hash of its key, and when it was linked).
 // unl: how many times the organizer unlocked a name, shown to that person.
+// conf: who has tapped "My pick looks right" after the draw.
 // pins: only from the old PIN version, removed with the room.
-const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, pins: r => `pins:${r}` };
+const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, conf: r => `conf:${r}`, pins: r => `pins:${r}` };
 
 async function load(rid) {
   const raw = await db.get(K.room(code(rid)));
@@ -77,7 +78,24 @@ async function load(rid) {
 }
 const save = (rid, room) => db.set(K.room(rid), JSON.stringify(room));
 const pub = (room, joined, wishes = {}) => ({ name: room.name, budget: room.budget, date: room.date, people: room.people, drawn: room.drawn, draft: !!room.draft, joined, wishes });
-async function full(rid, room) { return pub(room, await db.hkeys(K.dev(rid)), await db.hgetall(K.wish(rid))); }
+const pairsOf = async rid => JSON.parse((await db.get(K.pairs(rid))) || '{}');
+// Recheck the saved draw every time a room is opened. Only yes/no answers leave the server, never the pairs.
+function check(room, pairs) {
+  const ids = room.people.map(p => p.id), got = {};
+  for (const id of ids) if (pairs[id]) got[pairs[id]] = (got[pairs[id]] || 0) + 1;
+  return {
+    people: ids.length,
+    everyoneHasPick: ids.every(id => ids.includes(pairs[id])),
+    noSelf: ids.every(id => pairs[id] !== id),
+    oneEach: ids.every(id => got[id] === 1),
+    noSwaps: ids.length < 4 || ids.every(id => pairs[pairs[id]] !== id)
+  };
+}
+async function full(rid, room) {
+  const out = pub(room, await db.hkeys(K.dev(rid)), await db.hgetall(K.wish(rid)));
+  if (room.drawn) { out.check = check(room, await pairsOf(rid)); out.confirmed = await db.hkeys(K.conf(rid)); }
+  return out;
+}
 const isOpen = room => { if (room.draft) fail(423, "This room isn't open yet. Your organizer is still setting it up."); };
 // Check that this phone's key is the one linked to this name.
 async function holder(rid, room, pid, token) {
@@ -115,7 +133,7 @@ function drawPairs(ids) {
 }
 
 async function pickFor(rid, room, pid) {
-  const pairs = JSON.parse((await db.get(K.pairs(rid))) || '{}');
+  const pairs = await pairsOf(rid);
   const to = room.people.find(x => x.id === pairs[pid]);
   if (!to) fail(409, 'Your pick is missing. Ask your organizer to undo and redo the draw.');
   return to.name;
@@ -144,7 +162,7 @@ async function act(b) {
       if (b.people !== undefined) {
         if (room.drawn) fail(409, 'Undo the draw before changing names.');
         const next = cleanPeople(b.people), keep = new Set(next.map(p => p.id));
-        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.dev(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.hdel(K.unl(rid), p.id); }
+        for (const p of room.people) if (!keep.has(p.id)) { await db.hdel(K.dev(rid), p.id); await db.hdel(K.wish(rid), p.id); await db.hdel(K.unl(rid), p.id); await db.hdel(K.conf(rid), p.id); }
         room.people = next;
       }
       if (b.draft !== undefined) {
@@ -169,7 +187,7 @@ async function act(b) {
     }
     case 'undo': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.pairs(rid));
+      await db.del(K.pairs(rid), K.conf(rid));
       room.drawn = false; await save(rid, room);
       return { room: await full(rid, room) };
     }
@@ -181,7 +199,7 @@ async function act(b) {
     }
     case 'delete': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.pins(rid));
+      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.conf(rid), K.pins(rid));
       return { ok: true };
     }
     case 'claim': {
@@ -197,7 +215,15 @@ async function act(b) {
     }
     case 'me': {
       const room = await load(rid); isOpen(room); const { p, at } = await holder(rid, room, b.pid, b.token);
-      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), to: room.drawn ? await pickFor(rid, room, p.id) : null, room: await full(rid, room) };
+      // gifts: how many people drew this person. It must be exactly 1.
+      const gifts = room.drawn ? Object.values(await pairsOf(rid)).filter(x => x === p.id).length : null;
+      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), to: room.drawn ? await pickFor(rid, room, p.id) : null, gifts, room: await full(rid, room) };
+    }
+    case 'confirm': {
+      const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);
+      if (!room.drawn) fail(409, 'Wait for the draw first.');
+      await db.hset(K.conf(rid), p.id, String(Date.now()));
+      return { room: await full(rid, room) };
     }
     case 'wish': {
       const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);

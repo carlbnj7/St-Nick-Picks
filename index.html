@@ -372,6 +372,29 @@ input:focus,textarea:focus{outline:none;border-color:color-mix(in srgb,var(--red
   body.joinview:not(.inroom) .hb{padding:32px 32px 30px;align-self:center}
 }
 @media(max-height:500px) and (orientation:landscape){.lights{display:none}.bar{padding-top:10px}}
+
+/* ---- draw check ---- */
+.dcheck{margin-top:14px;background:var(--card);border:1.5px solid color-mix(in srgb,var(--green) 32%,var(--line));border-radius:22px;padding:14px 16px 16px}
+.dcheck.bad{border-color:var(--red)}
+.chHead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:10px}
+.chHead h3{font:700 16px Poppins,sans-serif;margin:0}
+.chAll{font-size:11px;font-weight:600;text-transform:uppercase;letter-spacing:.07em;padding:4px 10px;border-radius:999px;background:color-mix(in srgb,var(--green) 14%,transparent);color:var(--green);white-space:nowrap}
+.chAll.bad{background:color-mix(in srgb,var(--red) 12%,transparent);color:var(--red)}
+.ticks{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:7px;font-size:13.5px}
+.ticks li{display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.ticks li::before{content:"";width:18px;height:18px;border-radius:50%;flex:none;margin-top:1px;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2.2' fill='none'/%3E%3C/svg%3E") center/13px no-repeat}
+.ticks li.n{color:var(--red);font-weight:600}
+.ticks li.n::before{background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M5 5l6 6M11 5l-6 6' stroke='white' stroke-width='2.2' fill='none'/%3E%3C/svg%3E") center/12px no-repeat}
+.ticks li.me{padding-top:7px;border-top:1px dashed var(--line)}
+.dcheck .bar2{margin-bottom:12px}
+.confd{display:flex;align-items:center;gap:8px;justify-content:center;color:var(--green);font-weight:600;font-size:14px;margin:2px 0 0}
+.sm2{font-size:12.5px;color:var(--mute);margin:8px 2px 0;text-align:center;line-height:1.5}
+.cf{width:18px;height:18px;border-radius:50%;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' stroke='white' stroke-width='2.2' fill='none'/%3E%3C/svg%3E") center/12px no-repeat;flex:none}
+.fair .ticks{margin:8px 0 10px;font-size:13px}
+.fair .ticks li,.fair .ticks li span{color:var(--ink);font-size:13px}.fair .ticks li.n span{color:var(--red)}
+.fair.bad{background:color-mix(in srgb,var(--red) 8%,var(--card));border-color:color-mix(in srgb,var(--red) 40%,transparent)}
+.fair.bad .ok{background:var(--red)}
+.fair .bar2{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -572,6 +595,22 @@ function renderG(){
   if(changed&&!reduce){H.classList.remove('swap');void H.offsetWidth;H.classList.add('swap');clearTimeout(swapT);swapT=setTimeout(()=>H.classList.remove('swap'),1000)}
   const f=H.querySelector('input,textarea');if(f&&G.focus&&G.step!=='lobby')f.focus();G.focus=false;
 }
+const drawOk=C=>!!(C&&C.everyoneHasPick&&C.noSelf&&C.oneEach&&C.noSwaps);
+const tick=(ok,t,cls='')=>`<li class="${ok?'y':'n'}${cls?' '+cls:''}"><span>${t}</span></li>`;
+const checkTicks=(C,n)=>tick(C.everyoneHasPick,`Everyone has a pick (${n} of ${n})`)+tick(C.noSelf,'Nobody got their own name')+tick(C.oneEach,`${n} different picks, so everyone gets exactly 1 gift`)+(n>3?tick(C.noSwaps,'No two people got each other'):'');
+const confBar=(R,cn)=>`<div class="bar2"><div class="bl"><span>Confirmed by the group</span><b>${cn} of ${R.people.length}</b></div><div class="track"><i style="width:${Math.round(cn/R.people.length*100)}%"></i></div></div>`;
+// Everyone sees the same check, recomputed by the server from the saved draw. It never shows who got whom.
+function checkHtml(R){
+  if(!R.drawn||!R.check)return '';
+  const C=R.check,n=R.people.length,conf=new Set(R.confirmed||[]),cn=R.people.filter(x=>conf.has(x.id)).length,ok=drawOk(C)&&G.gifts===1;
+  return `<section class="dcheck${ok?'':' bad'}" aria-label="Draw check"><div class="chHead"><h3>Draw check</h3><span class="chAll${ok?'':' bad'}">${ok?'All good':'Problem found'}</span></div>
+    <ul class="ticks">${checkTicks(C,n)}${tick(G.gifts===1,G.gifts===1?'Exactly 1 Saint Nicholas is getting <b>you</b> a gift':`${G.gifts} people are getting you a gift. Tell your organizer.`,'me')}</ul>
+    ${confBar(R,cn)}
+    ${conf.has(G.pid)?'<p class="confd"><span class="cf"></span>You confirmed your pick looks right</p>'
+      :G.revealed?'<button type="button" class="solid wide" id="confirmBtn">My pick looks right</button><p class="sm2">Tap this if the name isn\'t yours. Something wrong? Tell your organizer. They can redo the draw.</p>'
+      :'<p class="sm2">Open your gift above, then confirm your pick looks right.</p>'}
+  </section>`;
+}
 function paintLobby(){
   const R=G.room;if(!R||!$('pickBox'))return;
   $('hb').querySelector('.meta').outerHTML=heroMeta(R);
@@ -581,9 +620,10 @@ function paintLobby(){
     ?`<div class="pick wait"><b>Waiting for the draw<span class="dots" aria-hidden="true"><i></i><i></i><i></i></span></b><span>Your organizer hasn't drawn names yet. Your pick will appear right here.</span></div>`
     :!G.shown
     ?`<div class="pick sealed"><button type="button" class="giftBtn" id="openGift" aria-label="Open your gift">${gift()}</button><b>Your Saint Nicholas pick is ready</b><span>Make sure nobody is looking, then open your gift.</span><button type="button" id="showPick">Reveal</button></div>`
-    :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust;
+    :`<div class="pick open"><span>You're the Saint Nicholas for</span><div class="big pop">${esc(G.to)}</div>${toP&&wishes[toP.id]?`<div class="theirs"><small>Their wish list</small>${wishHtml(wishes[toP.id])}</div>`:`<div class="theirs"><small>Their wish list</small>No wishes yet. Check back later!</div>`}${peso(R.budget)?`<span>Keep it within <b>${esc(peso(R.budget))}</b>${R.date?`, swap on <b>${esc(fmtDate(R.date))}</b>`:''}.</span>`:''}<button type="button" id="hidePick">Hide</button></div>`)+trust+checkHtml(R);
+  const confd=new Set(R.confirmed||[]);
   $('boardBox').innerHTML=R.people.map((x,i)=>{const me=x.id===G.pid,w=wishes[x.id];
-    return `<div class="note${me?' me':''}${joined.has(x.id)?'':' off'}" style="--tilt:${(i%3-1)*.8}deg"><div class="nh"><span class="ava sm"><i style="background:${tones[i%tones.length]}">${esc(x.name.trim()[0]?.toUpperCase()||'?')}</i></span><b>${esc(x.name)}</b>${me?'<span class="you">You</span>':''}</div>${w?wishHtml(w):`<p>${joined.has(x.id)?'No wish list yet':"Hasn't joined yet"}</p>`}</div>`}).join('');
+    return `<div class="note${me?' me':''}${joined.has(x.id)?'':' off'}" style="--tilt:${(i%3-1)*.8}deg"><div class="nh"><span class="ava sm"><i style="background:${tones[i%tones.length]}">${esc(x.name.trim()[0]?.toUpperCase()||'?')}</i></span><b>${esc(x.name)}</b>${confd.has(x.id)?'<span class="cf" title="Confirmed their pick" aria-label="Confirmed their pick"></span>':''}${me?'<span class="you">You</span>':''}</div>${w?wishHtml(w):`<p>${joined.has(x.id)?'No wish list yet':"Hasn't joined yet"}</p>`}</div>`}).join('');
 }
 const gsay=(t,c)=>{const m=$('gm');if(m){m.textContent=t;m.className='msg'+(c?' '+c:'')}};
 function go(step){G.step=step;G.focus=true;renderG()}
@@ -605,7 +645,7 @@ async function loadMe(quiet){
   const me=ids.get(G.rid,G.pid);if(!me)return false;
   try{const r=await api('me',{rid:G.rid,pid:G.pid,token:me.token});
     const keepShown=G.shown&&G.step==='lobby';
-    Object.assign(G,{room:r.room,to:r.to,at:r.at,unlocks:r.unlocks,shown:keepShown});
+    Object.assign(G,{room:r.room,to:r.to,gifts:r.gifts,at:r.at,unlocks:r.unlocks,shown:keepShown});
     if(G.wish===undefined||!quiet)G.wish=r.room.wishes?.[r.pid]||'';
     const p=r.room.people.find(x=>x.id===r.pid);ids.put({rid:G.rid,pid:G.pid,token:me.token,name:p.name,room:r.room.name});
     return true}
@@ -648,8 +688,11 @@ $('hb').addEventListener('click',async e=>{
     catch(err){if(err.status===409){G.takenAt=err.data?.at||0;go('taken');return}b.disabled=false;gsay(err.message,'err')}
   }
   if(b.id==='skipWish')go('lobby');
-  if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;paintLobby();confetti()},reduce?0:650)}
+  if(b.id==='showPick'||b.id==='openGift'){const pk=b.closest('.pick');if(!pk||pk.classList.contains('opening'))return;pk.classList.add('opening');setTimeout(()=>{G.shown=true;G.revealed=true;paintLobby();confetti()},reduce?0:650)}
   if(b.id==='hidePick'){G.shown=false;paintLobby()}
+  if(b.id==='confirmBtn'){const me=ids.get(G.rid,G.pid);if(!me)return;b.disabled=true;
+    try{const r=await api('confirm',{rid:G.rid,pid:G.pid,token:me.token});G.room=r.room;paintLobby();if(rooms[G.rid])refresh(G.rid)}
+    catch(err){b.disabled=false;gsay(err.message,'err')}}
   if(b.id==='switch')toRoomStep();
   if(b.dataset.me!==undefined){const m=ids.all()[+b.dataset.me];if(!m)return;gsay('Opening…');G={step:'room',rid:m.rid,pid:m.pid};if(await loadMe())go('lobby')}
 });
@@ -696,12 +739,13 @@ function renderRoom(full){
     :`<div class="codeBox"><button type="button" class="code" id="cpCode" aria-label="Room code ${esc(cur)}. Tap to copy."><small>Room code · tap to copy</small><strong>${[...cur].map(c=>`<span>${esc(c)}</span>`).join('')}</strong></button><button type="button" id="inv">Copy invite for everyone</button>${d?'':'<button type="button" class="cbLink" id="unpub">Move back to draft</button>'}</div>`;
   $('addForm').hidden=d;
   $('list').innerHTML=n?R.people.map((p,i)=>{const j=joined.has(p.id),w=(R.wishes||{})[p.id];return `<div class="p"><span class="ava"><i style="background:${tones[i%tones.length]}">${esc(p.name.trim()[0]?.toUpperCase()||'?')}</i>${hat}</span>
-    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet'):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
+    <div class="tx">${d?`<div class="nm">${esc(p.name)}</div>`:`<button type="button" class="nm edit" data-edit="${esc(p.id)}" aria-label="Edit ${esc(p.name)}">${esc(p.name)}${pen}</button>`}<div class="st${j?' ok':''}">${j?(w?'Joined · wish list added':'Joined · no wish list yet')+((R.confirmed||[]).includes(p.id)?' · confirmed':''):R.draft?'Can join once you publish':'Not joined yet'}</div></div>
     ${j?`<button type="button" class="sb unl" data-reset="${esc(p.id)}" title="Let ${esc(p.name)} link a different phone">Unlock</button>`:''}${!d?`<button type="button" class="x" data-rm="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">&times;</button>`:''}</div>`}).join('')
     :'<div class="empty">No names yet. Type them above, one per line.</div>';
   $('list').insertAdjacentHTML('beforeend',n&&!d?'<p class="editTip">Spelled a name wrong? Tap it to fix it.</p>':'');
   $('dr').innerHTML=d
-    ?`<div class="fair${justDrew?' pop':''}"><span class="ok"><svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg></span><div><b>Fair draw done</b><span>Everyone gives one gift and gets one. Nobody got themselves${n>3?', and no two people got each other':''}. Nobody, you included, can see the pairs.</span></div></div>`
+    ?(()=>{const C=R.check||{},ok=drawOk(C),conf=new Set(R.confirmed||[]),cn=R.people.filter(x=>conf.has(x.id)).length;
+      return `<div class="fair${justDrew?' pop':''}${ok?'':' bad'}"><span class="ok">${ok?'<svg viewBox="0 0 16 16" width="18" height="18"><path d="M3.5 8.5l3 3 6-7" stroke="currentColor" stroke-width="2.2" fill="none"/></svg>':'!'}</span><div><b>${ok?'Fair draw, checked':'Problem with the draw'}</b><ul class="ticks">${checkTicks(C,n)}</ul><span>${ok?'Everyone sees this same check in their room. Nobody, you included, can see the pairs.':'Tap Undo draw below, then draw again.'}</span>${confBar(R,cn)}</div></div>`})()
     :R.draft?''
     :`<button type="button" class="solid wide" id="draw"${n<3?' disabled':''}>Draw names</button><p class="hint">${n<3?'Add at least 3 people to draw.':'People can join before or after the draw. Names lock once you draw.'}</p>`;
   $('undo').disabled=!d;justDrew=false;
@@ -748,7 +792,11 @@ How to join:
 2. Type your name and confirm it's you
 3. Add your wish list
 
-Use your own phone: your pick opens only on the phone you join with. After the draw, open the link again to see who you got. Keep it a secret! 🤫
+After the draw:
+4. Open the same link to see who you got
+5. Tap "My pick looks right"
+
+Use your own phone and open the link the same way each time. Your pick opens only on the phone you joined with. Keep it a secret! 🤫
 
 Room code, if asked: ${cur}`;
 }
