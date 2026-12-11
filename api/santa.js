@@ -84,7 +84,7 @@ const same = (a, b) => { const x = Buffer.from(String(a)), y = Buffer.from(Strin
 // seen: who has drawn their own name (in rooms where everyone draws their own).
 // conf: who has tapped "My pick looks right" after the draw.
 // pins: only from the old PIN version, removed with the room.
-const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, conf: r => `conf:${r}`, seen: r => `seen:${r}`, pins: r => `pins:${r}` };
+const K = { room: r => `room:${r}`, pairs: r => `pairs:${r}`, dev: r => `dev:${r}`, unl: r => `unl:${r}`, wish: r => `wish:${r}`, conf: r => `conf:${r}`, seen: r => `seen:${r}`, redo: r => `redo:${r}`, pins: r => `pins:${r}` };
 
 async function load(rid) {
   const raw = await db.get(K.room(code(rid)));
@@ -110,9 +110,15 @@ function check(room, pairs) {
     noSwaps: ids.length < 4 || ids.every(id => pairs[pairs[id]] !== id)
   };
 }
-async function full(rid, room) {
+async function full(rid, room, isAdmin = false) {
   const out = pub(room, await db.hkeys(K.dev(rid)), await db.hgetall(K.wish(rid)));
-  if (room.drawn) { out.check = check(room, await pairsOf(rid)); out.confirmed = await db.hkeys(K.conf(rid)); out.drawnBy = await db.hkeys(K.seen(rid)); }
+  if (room.drawn) {
+    out.check = check(room, await pairsOf(rid)); out.confirmed = await db.hkeys(K.conf(rid)); out.drawnBy = await db.hkeys(K.seen(rid));
+    // How many picks the organizer redrew. Everyone sees the total; only the organizer sees whose.
+    const redo = await db.hgetall(K.redo(rid));
+    out.redrawn = Object.values(redo).reduce((a, v) => a + (Number(v) || 0), 0);
+    if (isAdmin) out.redoBy = Object.fromEntries(Object.entries(redo).map(([k, v]) => [k, Number(v) || 0]));
+  }
   return out;
 }
 const isOpen = room => { if (room.draft) fail(423, "This room isn't open yet. Your organizer is still setting it up."); };
@@ -179,7 +185,7 @@ async function act(b) {
     case 'get': {
       const room = await load(rid), isAdmin = !!b.key && sha(b.key) === room.admin;
       if (!isAdmin) isOpen(room);
-      return { room: await full(rid, room), isAdmin };
+      return { room: await full(rid, room, isAdmin), isAdmin };
     }
     case 'update': {
       const room = await load(rid); admin(room, b.key);
@@ -204,7 +210,7 @@ async function act(b) {
         room.draft = !!b.draft;
       }
       await save(rid, room);
-      return { room: await full(rid, room) };
+      return { room: await full(rid, room, true) };
     }
     case 'draw': {
       const room = await load(rid); admin(room, b.key);
@@ -213,23 +219,51 @@ async function act(b) {
       if (room.people.length < 3) fail(400, 'Add at least 3 people to draw.');
       if (!room.mode) room.mode = 'org';
       await makePairs(rid, room);
-      return { room: await full(rid, room) };
+      return { room: await full(rid, room, true) };
     }
     case 'undo': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.pairs(rid), K.conf(rid), K.seen(rid));
+      await db.del(K.pairs(rid), K.conf(rid), K.seen(rid), K.redo(rid));
       room.mode = selfDraw(room) ? 'self' : 'org'; room.drawn = false; await save(rid, room);
-      return { room: await full(rid, room) };
+      return { room: await full(rid, room, true) };
+    }
+    case 'redo': {
+      // Give one person a new random pick. Every name is taken exactly once, so their new person
+      // comes from someone who hasn't opened their pick yet, and that someone gets the old person.
+      // Nobody who already knows their person is affected, and the organizer still sees no pairs.
+      const room = await load(rid); admin(room, b.key); const p = person(room, b.pid);
+      if (!room.drawn) fail(409, 'Draw names first.');
+      const pairs = await pairsOf(rid), ids = room.people.map(x => x.id);
+      const opened = new Set([...(await db.hkeys(K.seen(rid))), ...(await db.hkeys(K.conf(rid)))]);
+      const pool = ids.filter(id => id !== p.id && !opened.has(id));
+      for (let i = pool.length - 1; i > 0; i--) { const j = crypto.randomInt(i + 1); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      const swapOk = d => {
+        const m = { ...pairs, [p.id]: pairs[d], [d]: pairs[p.id] };
+        if (m[p.id] === p.id || m[d] === d) return null;
+        if (ids.length > 3 && (m[m[p.id]] === p.id || m[m[d]] === d)) return null;
+        return m;
+      };
+      let next = null;
+      for (const d of pool) if ((next = swapOk(d))) break;
+      if (!next) fail(409, pool.length
+        ? `There's no safe way to give ${p.name} a new pick right now. To start over, use Undo draw. Everyone would draw again.`
+        : `Everyone else has already ${selfDraw(room) ? 'drawn' : 'opened'} their pick, so a new pick for ${p.name} would change someone else's too. To start over, use Undo draw. Everyone would draw again.`);
+      const fair = ids.every(id => next[id] && next[id] !== id) && new Set(Object.values(next)).size === ids.length;
+      if (!fair) fail(500, 'Could not change the pick. Try again.');
+      await db.set(K.pairs(rid), JSON.stringify(next));
+      // They see their new person fresh: draw again (or open a new gift), and confirm again.
+      await db.hdel(K.seen(rid), p.id); await db.hdel(K.conf(rid), p.id); await db.hincr(K.redo(rid), p.id);
+      return { room: await full(rid, room, true) };
     }
     case 'reset': {
       // Unlock a name so its owner can link a new phone. The owner sees how many times this happened.
       const room = await load(rid); admin(room, b.key); const p = person(room, b.pid);
       if (await db.hget(K.dev(rid), p.id)) { await db.hdel(K.dev(rid), p.id); await db.hincr(K.unl(rid), p.id); }
-      return { room: await full(rid, room) };
+      return { room: await full(rid, room, true) };
     }
     case 'delete': {
       const room = await load(rid); admin(room, b.key);
-      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.conf(rid), K.seen(rid), K.pins(rid));
+      await db.del(K.room(rid), K.pairs(rid), K.dev(rid), K.unl(rid), K.wish(rid), K.conf(rid), K.seen(rid), K.redo(rid), K.pins(rid));
       return { ok: true };
     }
     case 'claim': {
@@ -247,15 +281,18 @@ async function act(b) {
       const room = await load(rid); isOpen(room); const { p, at } = await holder(rid, room, b.pid, b.token);
       // gifts: how many people drew this person. It must be exactly 1.
       const gifts = room.drawn ? Object.values(await pairsOf(rid)).filter(x => x === p.id).length : null;
-      // When everyone draws their own, a pick shows only after that person has drawn.
-      const drew = room.drawn && (!selfDraw(room) || !!(await db.hget(K.seen(rid), p.id)));
-      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), drew, to: drew ? await pickFor(rid, room, p.id) : null, gifts, room: await full(rid, room) };
+      // A pick is sent only after that person draws it (everyone draws) or opens their gift (organizer draws),
+      // so the server knows who has seen theirs.
+      const opened = room.drawn && !!(await db.hget(K.seen(rid), p.id));
+      const drew = room.drawn && (!selfDraw(room) || opened);
+      return { pid: p.id, at, unlocks: Number((await db.hget(K.unl(rid), p.id)) || 0), redos: Number((await db.hget(K.redo(rid), p.id)) || 0), drew, to: opened ? await pickFor(rid, room, p.id) : null, gifts, room: await full(rid, room) };
     }
     case 'drawme': {
       // Draw your own name. The first person to draw makes the whole secret draw, so every
       // name is taken exactly once, nobody gets themselves, and the last person is never stuck.
       const room = await load(rid); isOpen(room); const { p } = await holder(rid, room, b.pid, b.token);
-      if (!selfDraw(room)) fail(409, 'Your organizer draws the names in this room. Check back soon.');
+      // Organizer draws: this opens the gift once the names are drawn.
+      if (!selfDraw(room) && !room.drawn) fail(409, "Your organizer hasn't drawn names yet. Check back soon.");
       if (room.people.length < 3) fail(400, 'This room needs at least 3 names before anyone can draw.');
       if (!room.drawn) { room.mode = 'self'; await makePairs(rid, room); }
       await db.hsetnx(K.seen(rid), p.id, String(Date.now()));
